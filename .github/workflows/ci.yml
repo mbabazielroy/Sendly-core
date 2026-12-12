@@ -29,11 +29,21 @@ jobs:
           node-version: '24'
           cache: npm
           cache-dependency-path: frontend/package-lock.json
-      - run: mvn -C -s .github/maven-settings.xml -B -f backend/pom.xml clean verify
-      - run: npm ci && npm test && npm run build
+      - run: docker exec ${{ job.services.postgres.id }} createdb -U sendly sendly_test
+      - run: mvn -C -s .github/maven-settings.xml -B -f backend/pom.xml clean verify com.github.spotbugs:spotbugs-maven-plugin:4.9.8.1:check
+      - run: npm ci && npm audit --audit-level=high && npm test && npm run build
         working-directory: frontend
       - run: docker build -t sendly:ci .
-      - run: docker run -d --name sendly --network host -e DB_PASSWORD sendly:ci
+      - name: Migrate and run with restricted grants
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          java -jar backend/target/core-*.jar --migrate-only
+          docker cp scripts/runtime.sql "$PG_CONTAINER:/runtime.sql"
+          export DB_PASSWORD=$(openssl rand -hex 24)
+          printf '%s\n%s\n' "$DB_PASSWORD" "$DB_PASSWORD" |
+            docker exec -i "$PG_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U sendly -f /runtime.sql
+          docker run -d --name sendly --network host -e DB_PASSWORD -e COOKIE_SECURE=false sendly:ci
       - run: sh scripts/smoke.sh
       - run: npx playwright install --with-deps chromium && npm run e2e
         working-directory: frontend

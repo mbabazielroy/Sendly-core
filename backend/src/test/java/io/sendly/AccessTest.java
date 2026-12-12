@@ -18,6 +18,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @SpringBootTest
+@org.springframework.test.context.ActiveProfiles("test")
 @AutoConfigureMockMvc(printOnlyOnFailure=false, print=org.springframework.boot.webmvc.test.autoconfigure.MockMvcPrint.NONE)
 class AccessTest {
     @Autowired MockMvc http;
@@ -163,6 +164,18 @@ class AccessTest {
         send(new MockHttpSession(),post(AUTH+"login"),credentials(email,password)).andExpect(status().isUnauthorized());
         send(admin,put(account),"{\"status\":\"ACTIVE\"}").andExpect(status().isNoContent());
         login(email);
+    }
+
+    @Test void rejectsUnknownOwnersAndInvalidStatesInPostgres() throws Exception {
+        assertThatThrownBy(() -> db.update("insert into wallet(owner_id,currency_code) values (gen_random_uuid(), 'USD')"))
+            .isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class)
+            .hasMessageContaining("wallet_owner_id_fkey");
+        register(email);
+        var id = UUID.fromString(create(login(email)));
+        assertThatThrownBy(() -> db.update("update wallet set status='FREE' where id=?",id))
+            .isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);
+        assertThatThrownBy(() -> db.update("update member set role='ROOT' where email=?",email))
+            .isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);
     }
 
     @Test void concurrentInsertsHaveExactlyOneWinner() throws Exception {

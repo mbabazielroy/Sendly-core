@@ -17,8 +17,6 @@ services:
     environment:
       DB_PASSWORD: ${APP_PASSWORD:?Set APP_PASSWORD}
       DB_HOST: db
-      DB_USER: sendly_app
-      SPRING_FLYWAY_ENABLED: "false"
       COOKIE_SECURE: "false"
     ports: ["127.0.0.1:8080:8080"]
     depends_on:

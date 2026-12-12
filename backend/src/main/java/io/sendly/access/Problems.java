@@ -18,6 +18,13 @@ class Problems extends ResponseEntityExceptionHandler {
 
     record Error(String code, Object requestId) {}
 
+    @ExceptionHandler(Exception.class)
+    ResponseEntity<Error> unexpected(Exception e, HttpServletRequest req) {
+        org.slf4j.LoggerFactory.getLogger(Problems.class).error("Request {} failed with {}",
+            req.getAttribute("requestId"), e.getClass().getSimpleName());
+        return ResponseEntity.internalServerError().body(new Error("INTERNAL_ERROR", req.getAttribute("requestId")));
+    }
+
     @ExceptionHandler(Failure.class)
     ResponseEntity<Error> failure(Failure e, HttpServletRequest req) {
         return ResponseEntity.status(e.status).body(new Error(e.getMessage(), req.getAttribute("requestId")));
