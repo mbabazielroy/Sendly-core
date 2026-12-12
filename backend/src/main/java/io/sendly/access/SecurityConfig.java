@@ -65,6 +65,9 @@ class SecurityConfig {
                                         .hasRole("ADMIN")
                                         .requestMatchers(
                                                 "/api/v1/me",
+                                                "/api/v1/transfers",
+                                                "/api/v1/transactions",
+                                                "/api/v1/transactions/**",
                                                 "/api/v1/me/password",
                                                 "/api/v1/auth/logout",
                                                 "/api/v1/wallets",

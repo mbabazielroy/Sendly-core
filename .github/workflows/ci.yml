@@ -43,9 +43,11 @@ jobs:
           export DB_PASSWORD=$(openssl rand -hex 24)
           printf '%s\n%s\n' "$DB_PASSWORD" "$DB_PASSWORD" |
             docker exec -i "$PG_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U sendly -f /runtime.sql
-          docker run -d --name sendly --network host -e DB_PASSWORD -e COOKIE_SECURE=false sendly:ci
+          docker run -d --name sendly --network host -e DB_PASSWORD -e COOKIE_SECURE=false -e SENDLY_LEDGER_ENABLED=true sendly:ci
       - run: sh scripts/smoke.sh
       - run: npx playwright install --with-deps chromium && npm run e2e
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
         working-directory: frontend
       - if: failure()
         run: docker logs sendly || true

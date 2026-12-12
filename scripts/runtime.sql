@@ -10,3 +10,11 @@ GRANT INSERT ON security_event TO sendly_app;
 GRANT SELECT, INSERT, UPDATE, DELETE ON auth_window TO sendly_app;
 GRANT SELECT ON wallet_balance,receipt TO sendly_app;
 GRANT EXECUTE ON FUNCTION post_simulation(uuid,bigint,text,uuid,uuid,uuid,uuid,text,bigint) TO sendly_app;
+DO $$
+BEGIN
+ IF EXISTS(SELECT FROM (VALUES ('journal'),('posting'),('ledger_account')) AS t(name)
+     WHERE has_table_privilege('sendly_app',name,'INSERT,UPDATE,DELETE,TRUNCATE'))
+   OR pg_has_role('sendly_app','sendly_poster','MEMBER')
+   OR has_schema_privilege('sendly_app','public','CREATE')
+ THEN RAISE EXCEPTION 'Unsafe application grants'; END IF;
+END $$;

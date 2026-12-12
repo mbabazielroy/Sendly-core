@@ -18,6 +18,7 @@ services:
       DB_PASSWORD: ${APP_PASSWORD:?Set APP_PASSWORD}
       DB_HOST: db
       COOKIE_SECURE: "false"
+      SENDLY_LEDGER_ENABLED: "true"
     ports: ["127.0.0.1:8080:8080"]
     depends_on:
       db:
