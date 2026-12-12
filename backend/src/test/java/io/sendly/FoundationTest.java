@@ -3,7 +3,7 @@ package io.sendly;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.DuplicateKeyException;
@@ -42,7 +42,9 @@ class FoundationTest {
 
     @Test
     void unsupportedCurrencyIsRejected() {
-        assertThrows(DataIntegrityViolationException.class,
+        var error = assertThrows(DataIntegrityViolationException.class,
             () -> db.update(INSERT, UUID.randomUUID(), "XYZ"));
+        org.assertj.core.api.Assertions.assertThat(error.getMostSpecificCause().getMessage())
+            .contains("wallet_currency_code_fkey");
     }
 }

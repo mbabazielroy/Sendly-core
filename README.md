@@ -38,3 +38,6 @@ The catalog contains EUR, JPY, KWD and USD. One minor unit of KWD displays as 0.
 - [Contributor instructions](AGENTS.md)
 
 GitHub Actions runs the backend against a fresh PostgreSQL service, tests and builds the frontend, then builds the image on pushes and pull requests. No deployment is configured.
+
+- [Foundation engineering audit](docs/audit.md)
+- Run browser checks against the running stack with `cd frontend && npx playwright install chromium && npm run e2e`.
