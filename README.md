@@ -1,43 +1,44 @@
 # Sendly Core
 
-A financial infrastructure lab for simulated funds only. The first release displays currency precision from PostgreSQL. It cannot move funds, accept credentials or connect to payment networks.
+A simulation-only wallet platform built with Java 21, Spring Boot 4.1.3, Spring Security, PostgreSQL 17, React and TypeScript. Register a synthetic account, create wallets in EUR, JPY, KWD and USD, and change your password. Wallets always display zero. There is no funding, transfer or payment integration.
 
-## Run locally
+![Wallet dashboard with four empty simulated wallets](docs/images/wallets.png)
 
-Use JDK 21, Maven 3.9, Node 24 with npm, Docker Compose v2 and a POSIX shell. Run from the repository root with ports 5432 and 8080 available. Generate the local secret once per database volume.
+## Run the local lab
+
+Install JDK 21, Maven 3.9, Node 24 with npm, Docker Compose v2, OpenSSL and a POSIX shell. Use a disposable local PostgreSQL volume. Ports 5432 and 8080 bind to loopback. Keep the original DB_PASSWORD when upgrading an existing volume.
+
+From the repository root, generate separate random credentials once. Use only the local file you control.
 
 ```sh
-test -f .env || (umask 077 && echo "DB_PASSWORD=$(openssl rand -hex 24)" > .env)
-export DB_PASSWORD=$(cut -d= -f2- .env)
+umask 077
+test -f .env || echo "DB_PASSWORD=$(openssl rand -hex 24)" > .env
+grep -q '^APP_PASSWORD=' .env || echo "APP_PASSWORD=$(openssl rand -hex 24)" >> .env
+set -a
+. ./.env
+set +a
 docker compose up -d --wait db
-mvn -B -f backend/pom.xml clean verify
-(cd frontend && npm ci && npm test && npm run build)
+sh scripts/test-db.sh
+mvn -C -B -f backend/pom.xml clean verify com.github.spotbugs:spotbugs-maven-plugin:4.9.8.1:check
+(cd frontend && npm ci && npm audit && npm test && npm run build)
+sh scripts/provision.sh
 docker compose up -d --build app
 sh scripts/smoke.sh
+(cd frontend && npx playwright install chromium && npm run e2e)
 ```
 
-Open http://localhost:8080 after Spring starts. The image packages the verified jar and built web assets. Repeat the builds after source changes. Stop with `docker compose down` to preserve the database.
+Visit http://127.0.0.1:8080. Use a synthetic email such as tester@example.test and a unique test password. Stop with `docker compose down`. The database volume persists. Repeat builds after changes. If Central rate-limits requests, add `-s .github/maven-settings.xml` to Maven. See [mirror review](docs/audit.md).
 
-For live development stop the app container, keep the database running and run `mvn -f backend/pom.xml spring-boot:run` with DB_PASSWORD exported. In another terminal run `cd frontend && npm run dev`. Vite proxies /api to port 8080.
+The test profile uses sendly_test. The migration command uses sendly and exits. The application uses sendly_app with APP_PASSWORD passed as its database password. No migration credential goes into the app container. V2 rejects legacy wallets without owners. Resolve any such rows explicitly before upgrading. Never invent owners to satisfy the FK.
 
-## HTTP contract
+For hot reload, stop the app container and use `DB_PASSWORD="$APP_PASSWORD" COOKIE_SECURE=false java -jar backend/target/core-*.jar`. In a second terminal run `cd frontend && npm run dev`. Vite proxies /api. The cookie override is for loopback HTTP only. The simulated workflow creates persistent synthetic test accounts. Avoid repeated runs within the 20-attempt minute.
 
-| Public GET route | Successful response |
-| --- | --- |
-| /api/v1/currencies | JSON array sorted by code. Each item gives an ISO currency code and number of decimal places, e.g. `{"code":"KWD","minorDigits":3}`. |
-| /actuator/health | `{"status":"UP"}` when healthy. Database failure can cause HTTP 503. |
+## Operations and documentation
 
-The catalog contains EUR, JPY, KWD and USD. One minor unit of KWD displays as 0.001. This is a precision example, never an account balance.
+- [API contract](docs/openapi.yaml) and [authentication sequences](docs/sequences.md)
+- [Architecture and future ledger](docs/architecture.md), [schema](docs/schema.md) and [decisions](docs/decisions.md)
+- [Security and local admin provisioning](SECURITY.md), [threat model](docs/threat-model.md) and [audit](docs/audit.md)
+- [Acceptance evidence](docs/acceptance.md), [progress](docs/progress.md), [roadmap](docs/roadmap.md) and [contributor instructions](AGENTS.md)
+- [Technical walkthrough and interview practice](docs/interview.md)
 
-## Engineering guide
-
-- [Architecture and database design](docs/architecture.md)
-- [Decisions and trade-offs](docs/decisions.md)
-- [Roadmap](docs/roadmap.md)
-- [Progress and verification](docs/progress.md)
-- [Contributor instructions](AGENTS.md)
-
-GitHub Actions runs the backend against a fresh PostgreSQL service, tests and builds the frontend, then builds the image on pushes and pull requests. No deployment is configured.
-
-- [Foundation engineering audit](docs/audit.md)
-- Run browser checks against the running stack with `cd frontend && npx playwright install chromium && npm run e2e`.
+Health is at /actuator/health. GitHub Actions verifies migrations, tests, static checks, packaged startup and Chromium. There is no automated deployment.

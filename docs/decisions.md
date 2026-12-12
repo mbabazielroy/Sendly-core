@@ -15,3 +15,21 @@ Unique constraints and row locks serialize conflicting writes. A busy account ca
 ## 004 · Direct JDBC and Flyway — accepted
 
 Explicit SQL makes constraints and future locking queries reviewable. The cost is manual mapping and PostgreSQL-specific tests. CI uses PostgreSQL to exercise the same constraints as local development.
+
+## 005 · Same-origin server sessions — accepted
+
+A first-party browser can use a short opaque cookie and Spring's session repository. Logout invalidates server state, and checking the account revision on each request revokes other sessions after credential or status changes. This costs one query per authenticated request. Restarts sign everybody out. Horizontal growth would require shared sessions or sticky routing and a revocation design.
+
+Bearer tokens suit independent clients and reduce session storage. A stolen token can be replayed until expiry. Early revocation, key rotation and refresh workflows add operational responsibilities. Web storage exposes tokens to injected scripts. Putting tokens in cookies still requires CSRF protection. Reconsider for mobile clients. Keep cookies HttpOnly, validate CSRF and deny cross-origin access.
+
+## 006 · Passwords and failure handling — accepted
+
+Use Spring bcrypt at cost 12. Reject input above the bcrypt byte limit before hashing or matching. Per-hash salts are supplied by the library. Argon2id offers memory hardness but needs additional provider and memory tuning. Measure cost on target hardware before exposure. Generic responses, dummy verification and an atomic per-source window reduce enumeration and guessing. Neither mechanism proves mailbox ownership.
+
+## 007 · Owner-scoped resources — accepted
+
+Authenticate at the filter chain, then pass the actor to the service. The unique database index handles contention even if both callers see an available currency. A missing wallet and a foreign wallet return the same error. Status transitions are administrative actions. The owner can inspect suspended wallets. The API has no balance setter.
+
+## 008 · Migration and audit privileges — accepted
+
+The owner runs Flyway separately. The app can insert security events but cannot rewrite them or grant a role. Successful mutations share a transaction with their audit event. Auth failures and denials use standalone inserts. Failure to write an event can block an operation. A future independent sink should address owner tampering and alert on ingestion failure.

@@ -1,12 +1,14 @@
 # Architecture and data model
 
-## Running today
+## Runtime
 
-React → same-origin Spring MVC → CurrencyCatalog → JdbcCurrencyCatalog → PostgreSQL 17.
+One non-root container serves built React assets and a Spring MVC API. PostgreSQL holds identity, wallets, catalog, security events and throttle windows. Browser sessions live in application memory. A separate startup mode runs Flyway with owner credentials and exits. The web process has a restricted login and Flyway disabled.
 
-Spring serves the built UI and exposes health. The catalog interface isolates the query from HTTP. A separate service would currently forward a single call. Add application services when rules or transaction boundaries appear.
-
-Flyway V1 creates currency(code PK, minor_digits) and wallet(id UUID PK, owner_id UUID, currency_code FK, created_at). One owner can have one wallet per supported currency. Currency precision is constrained to 0–4. Owner IDs are placeholders until the identity migration adds a foreign key. No wallet API exists. Treat precision as immutable once postings exist. A scale change would reinterpret historical amounts.
+- The public catalog uses CurrencyCatalog and its JDBC adapter. AuthController and WalletController validate transport requests, with no caller-selected owner or role.
+- SecurityConfig uses Spring Security filters for session context, request IDs, freshness, throttling, CSRF and route authorization. AuthController explicitly replaces and saves the session after credentials are verified. See [sequences](sequences.md).
+- Identity and Wallets define use cases and transactions. Parameterized SQL lives in these services for now. Extract persistence ports before ledger rules span multiple aggregates. Domain calculations must stay independent of the framework.
+- Member revisions protect subsequent requests. Creating a wallet takes a shared lock on the active member and checks revision again. A single conflict-aware insert plus a unique index arbitrates duplicate creation. Success and event commit together. Request IDs support diagnostics and confer no retry guarantees.
+- Each new wallet exposes an exact integer string of zero. Owner-filtered reads return suspended wallets too. See [data model](schema.md) and [HTTP API](openapi.yaml).
 
 ## Planned ledger contract
 
@@ -30,4 +32,4 @@ Before exposing mutations, test simultaneous retries, opposing transfers, oversp
 
 ## Security boundary
 
-Compose binds to loopback. The development database user owns the schema and has elevated privileges. Separate migration and runtime roles before shared deployment. Add TLS, secret management, access controls and log redaction before exposing private data.
+Compose binds to loopback. See [security policy](../SECURITY.md) for cookie, migration, operator and retention boundaries. The threat model identifies additional controls needed before shared use.

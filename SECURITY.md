@@ -1,0 +1,34 @@
+# Security policy for the simulator
+
+Use synthetic identities and unique test passwords on a trusted local machine. Never enter financial credentials or connect payment systems. Report suspected vulnerabilities privately to the repository owner through GitHub private vulnerability reporting if enabled. Exclude secrets, cookies, tokens, hashes and personal data from issues and screenshots.
+
+## Boundary
+
+The browser receives a host-only HttpOnly SameSite=Strict JSESSIONID. Secure defaults to true. Compose disables Secure only on loopback HTTP. Always use TLS and Secure cookies for any shared environment. No cross-origin API access is granted. Keep the default CSP and synchronizer token on every mutation, including registration and login. Sessions end after 15 minutes idle or eight hours absolute. Password changes and account transitions increment revision, checked before the next authenticated request.
+
+BCrypt cost 12 hashes the exact password. Policy requires 12 code points and at most 72 UTF-8 bytes. No email verification, recovery or MFA is implemented. Never reuse passwords. The server applies a shared fixed window of 20 attempts per source IP per minute on login, registration and password change. It ignores untrusted forwarding headers. A reverse proxy or a shared network can group legitimate users under one address. Add trusted edge policy before shared use.
+
+## Local administrator bootstrap
+
+Registration always assigns USER. For controlled local testing only, create a separate synthetic user and take its UUID from settings. As the database owner, open `docker compose exec db psql -U sendly` and run the following. Confirm exactly one inserted event. Sign in again. There is no public role assignment endpoint.
+
+```sql
+\prompt 'Synthetic member UUID: ' member_id
+WITH promoted AS (
+  UPDATE member SET role='ADMIN',revision=revision+1
+  WHERE id=:'member_id'::uuid AND role='USER' AND status='ACTIVE'
+  RETURNING id
+)
+INSERT INTO security_event(request_id,action,target)
+SELECT gen_random_uuid(),'LOCAL_ADMIN_GRANTED',id FROM promoted;
+```
+
+Administrators can suspend or resume wallets and disable or reactivate other accounts through the API. They have no general read access to another member's wallet. Admin controls have no UI. Disabling access does not delete records. Use an independent privileged operator process for recovery before any shared deployment.
+
+## Logs and data
+
+Security events hold request UUID, timestamp, action and optional actor and target UUIDs. Credentials, cookies, tokens, email, body and query strings have no event fields. Treat UUIDs as pseudonymous. Keep SQL parameter logging and request-body tracing off. Correlate failures using X-Request-Id. Only the database owner should inspect events. The restricted application identity can insert events and cannot read, change or delete them. The owner can tamper with them. There is no external immutable sink.
+
+Proposed lab retention is 30 days. A database owner must review and purge expired events manually, including any backup copies. No automated audit expiry is claimed. Authentication source addresses reside separately in auth_window, with cleanup every ten minutes for rows older than one hour while running. Browser tests leave synthetic records. Use disposable volumes. On suspected leakage rotate both database credentials, restart the service to clear sessions, preserve minimum incident evidence and review administrative actions.
+
+Before broader deployment require TLS, managed secrets, monitored backups, verified identities, request-size limits, MFA for administrators, hardened migrations, redacted central logging and a reviewed retention policy. See [threat model](docs/threat-model.md).
