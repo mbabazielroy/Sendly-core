@@ -23,6 +23,10 @@ class FoundationTest {
     @Autowired JdbcTemplate db;
 
     private static final String INSERT = "INSERT INTO wallet(owner_id, currency_code) VALUES (?, ?)";
+    private UUID owner() {
+        return db.queryForObject("INSERT INTO member(email,password_hash) VALUES (?,?) RETURNING id",
+            UUID.class, UUID.randomUUID()+"@example.test", new org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder(12).encode(UUID.randomUUID().toString()));
+    }
 
     @Test
     void catalogReportsOrderedCurrencyPrecision() throws Exception {
@@ -34,7 +38,7 @@ class FoundationTest {
 
     @Test
     void walletIsUniquePerOwnerAndCurrency() {
-        UUID owner = UUID.randomUUID();
+        UUID owner = owner();
         db.update(INSERT, owner, "EUR");
         db.update(INSERT, owner, "JPY");
         assertThrows(DuplicateKeyException.class, () -> db.update(INSERT, owner, "EUR"));
@@ -43,7 +47,7 @@ class FoundationTest {
     @Test
     void unsupportedCurrencyIsRejected() {
         var error = assertThrows(DataIntegrityViolationException.class,
-            () -> db.update(INSERT, UUID.randomUUID(), "XYZ"));
+            () -> db.update(INSERT, owner(), "XYZ"));
         org.assertj.core.api.Assertions.assertThat(error.getMostSpecificCause().getMessage())
             .contains("wallet_currency_code_fkey");
     }
