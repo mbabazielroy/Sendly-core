@@ -13,14 +13,14 @@ import java.util.*;
 class Wallets {
     record Wallet(UUID id, String currency, String status, String balanceMinor) {}
 
-    // No postings exist in this phase. Never accept a balance from the caller.
+    // Existing wallets use the ledger projection. A newly inserted wallet has no postings.
     private static final RowMapper<Wallet> ROW =
             (r, n) ->
                     new Wallet(
                             r.getObject("id", UUID.class),
                             r.getString("currency_code"),
                             r.getString("status"),
-                            "0");
+                            r.getString("balance"));
     private final JdbcTemplate db;
     private final Audit audit;
 
@@ -47,7 +47,7 @@ select id from member where id=? and revision=? and status='ACTIVE' for share
                         .query(
                                 """
                                 insert into wallet(owner_id,currency_code) values (?,?)
-                                on conflict(owner_id,currency_code) do nothing returning *
+                                on conflict(owner_id,currency_code) do nothing returning *, 0 as balance
                                 """,
                                 ROW,
                                 owner.id(),
@@ -63,7 +63,7 @@ select id from member where id=? and revision=? and status='ACTIVE' for share
         if (page < 0 || size < 1 || size > 50) throw new Failure(400, "INVALID_PAGE");
         return db.query(
                 """
-                select * from wallet where owner_id=? order by created_at,id limit ? offset ?
+                select * from wallet_balance where owner_id=? order by created_at,id limit ? offset ?
                 """,
                 ROW,
                 owner.id(),
@@ -73,7 +73,7 @@ select id from member where id=? and revision=? and status='ACTIVE' for share
 
     Wallet get(Actor owner, UUID id) {
         return db
-                .query("select * from wallet where owner_id=? and id=?", ROW, owner.id(), id)
+                .query("select * from wallet_balance where owner_id=? and id=?", ROW, owner.id(), id)
                 .stream()
                 .findFirst()
                 .orElseThrow(

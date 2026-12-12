@@ -8,3 +8,5 @@ GRANT INSERT (email,password_hash), UPDATE (password_hash,status,revision) ON me
 GRANT INSERT (owner_id,currency_code), UPDATE (status) ON wallet TO sendly_app;
 GRANT INSERT ON security_event TO sendly_app;
 GRANT SELECT, INSERT, UPDATE, DELETE ON auth_window TO sendly_app;
+GRANT SELECT ON wallet_balance,receipt TO sendly_app;
+GRANT EXECUTE ON FUNCTION post_simulation(uuid,bigint,text,uuid,uuid,uuid,uuid,text,bigint) TO sendly_app;
