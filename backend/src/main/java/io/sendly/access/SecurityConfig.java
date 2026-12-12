@@ -4,6 +4,8 @@ import jakarta.servlet.*;
 import jakarta.servlet.http.*;
 import java.io.IOException;
 import java.util.UUID;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
+import org.springframework.security.web.util.matcher.OrRequestMatcher;
 import org.springframework.context.annotation.*;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -56,6 +58,11 @@ class SecurityConfig {
     }
 
     static class Guard extends OncePerRequestFilter {
+        private static final OrRequestMatcher LIMITED = new OrRequestMatcher(
+            PathPatternRequestMatcher.pathPattern("/api/v1/auth/login"),
+            PathPatternRequestMatcher.pathPattern("/api/v1/auth/register"),
+            PathPatternRequestMatcher.pathPattern("/api/v1/me/password"));
+
         private boolean fresh(HttpSession session) {
             return session != null && session.getAttribute("signedAt") instanceof java.time.Instant at
                 && at.plusSeconds(8 * 3600).isAfter(java.time.Instant.now());
@@ -86,8 +93,7 @@ class SecurityConfig {
                 Problems.reject(req,res,401,"AUTH_REQUIRED");
                 return;
             }
-            if ("POST".equals(req.getMethod()) && req.getServletPath().matches(
-                    ".*/(login|register|password)")) {
+            if ("POST".equals(req.getMethod()) && LIMITED.matches(req)) {
                 int attempts = db.queryForObject("""
                     insert into auth_window values (?::inet, now(), 1)
                     on conflict(source) do update set
