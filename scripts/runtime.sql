@@ -19,3 +19,20 @@ BEGIN
    OR has_schema_privilege('sendly_app','public','CREATE')
  THEN RAISE EXCEPTION 'Unsafe application grants'; END IF;
 END $$;
+-- Exercise the real privilege boundary without changing a single row.
+BEGIN;
+SET LOCAL ROLE sendly_app;
+DO $$
+BEGIN
+ BEGIN
+   DELETE FROM posting WHERE false;
+   RAISE EXCEPTION 'Unexpected posting delete permission';
+ EXCEPTION WHEN insufficient_privilege THEN NULL;
+ END;
+ BEGIN
+   UPDATE posting SET signed_minor=1 WHERE false;
+   RAISE EXCEPTION 'Unexpected posting update permission';
+ EXCEPTION WHEN insufficient_privilege THEN NULL;
+ END;
+END $$;
+ROLLBACK;

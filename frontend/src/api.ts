@@ -32,7 +32,7 @@ export async function api<T>(path: string, data?: object, key?: string): Promise
     const { token } = await api<{ token: string }>("/auth/csrf")
     options.method = "POST"
     options.headers = { "Content-Type": "application/json", "X-CSRF-TOKEN": token }
-    if(key) options.headers["Idempotency-Key"]=key
+    if (key) options.headers["Idempotency-Key"] = key
     options.body = JSON.stringify(data)
   }
   const response = await fetch("/api/v1" + path, options)

@@ -123,9 +123,10 @@ class SecurityConfig {
             UUID id = UUID.randomUUID();
             req.setAttribute("requestId", id);
             res.setHeader("X-Request-Id", id.toString());
-            if (java.util.Set.of("POST","PUT","PATCH").contains(req.getMethod()) &&
-                (req.getContentLengthLong()>8192 || req.getHeader("Transfer-Encoding")!=null)) {
-                Problems.reject(req,res,413,"REQUEST_TOO_LARGE");
+            if (java.util.Set.of("POST", "PUT", "PATCH").contains(req.getMethod())
+                    && (req.getContentLengthLong() > 8192
+                            || req.getHeader("Transfer-Encoding") != null)) {
+                Problems.reject(req, res, 413, "REQUEST_TOO_LARGE");
                 return;
             }
             var auth = SecurityContextHolder.getContext().getAuthentication();

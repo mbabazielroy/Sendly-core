@@ -464,12 +464,44 @@ dialog::backdrop {
     padding: 10px;
   }
 }
-.activity {display:block;padding:0;margin:24px 0;min-width:0}
-.activity article {margin-top:18px;overflow-wrap:anywhere}
-.activity .row {flex-wrap:wrap}
-.activity .sub {margin:20px 0}
-.secondary {background:#e4e0ff;color:#332392}
-.entry {width:100%;text-align:left;margin:6px 0;background:white;color:inherit;border:1px solid var(--line);padding:16px;flex-wrap:wrap}
-.entry strong {margin-left:auto;font-variant-numeric:tabular-nums}
-.layout main,.activity form {min-width:0}
-.amount {overflow-wrap:anywhere}
+.activity {
+  display: block;
+  padding: 0;
+  margin: 24px 0;
+  min-width: 0;
+}
+.activity article {
+  margin-top: 18px;
+  overflow-wrap: anywhere;
+}
+.activity .row {
+  flex-wrap: wrap;
+}
+.activity .sub {
+  margin: 20px 0;
+}
+.secondary {
+  background: #e4e0ff;
+  color: #332392;
+}
+.entry {
+  width: 100%;
+  text-align: left;
+  margin: 6px 0;
+  background: white;
+  color: inherit;
+  border: 1px solid var(--line);
+  padding: 16px;
+  flex-wrap: wrap;
+}
+.entry strong {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+.layout main,
+.activity form {
+  min-width: 0;
+}
+.amount {
+  overflow-wrap: anywhere;
+}
