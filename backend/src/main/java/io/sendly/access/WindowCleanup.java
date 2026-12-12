@@ -9,9 +9,12 @@ import org.springframework.stereotype.Component;
 @EnableScheduling
 class WindowCleanup {
     private final JdbcTemplate db;
-    WindowCleanup(JdbcTemplate db) { this.db = db; }
 
-    @Scheduled(fixedDelayString="PT10M")
+    WindowCleanup(JdbcTemplate db) {
+        this.db = db;
+    }
+
+    @Scheduled(fixedDelayString = "PT10M")
     void purge() {
         db.update("delete from auth_window where started < now() - interval '1 hour'");
     }

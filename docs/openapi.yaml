@@ -1,0 +1,242 @@
+openapi: 3.0.3
+info:
+  title: Sendly Core simulation API
+  version: 0.2.0
+  description: |
+    Same-origin browser API. Use a cookie jar. Before each mutation obtain a token from GET /auth/csrf
+    with the same session and send it as X-CSRF-TOKEN. Login replaces the session.
+    Every application response includes X-Request-Id. Error codes are stable identifiers.
+    Registration, login and password changes share 20 attempts per source IP per minute.
+    Never send payment credentials. Balances are simulated integer strings.
+servers:
+  - url: /api/v1
+security:
+  - session: []
+paths:
+  /auth/csrf:
+    get:
+      summary: Establish or reuse a session and obtain a CSRF token
+      security: []
+      responses:
+        '200':
+          description: Token bound to the session cookie
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [token]
+                properties:
+                  token: {type: string}
+  /auth/register:
+    post:
+      summary: Submit a USER registration, including retries
+      security: [{csrf: []}]
+      requestBody: {$ref: '#/components/requestBodies/Credentials'}
+      responses:
+        '202': {description: Identical response for new and existing addresses}
+        '400': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '429': {$ref: '#/components/responses/Error'}
+  /auth/login:
+    post:
+      summary: Authenticate and rotate the session
+      security: [{csrf: []}]
+      requestBody: {$ref: '#/components/requestBodies/Credentials'}
+      responses:
+        '204': {description: Authenticated session established}
+        '401': {$ref: '#/components/responses/Error'}
+        '429': {$ref: '#/components/responses/Error'}
+        default: {$ref: '#/components/responses/Error'}
+  /auth/logout:
+    post:
+      summary: Invalidate this session
+      security: [{session: [], csrf: []}]
+      responses:
+        '204': {description: Signed out}
+        default: {$ref: '#/components/responses/Error'}
+  /me:
+    get:
+      summary: Read your profile
+      responses:
+        '200':
+          description: Current member
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, email, role]
+                properties:
+                  id: {type: string, format: uuid}
+                  email: {type: string, format: email}
+                  role: {type: string, enum: [USER, ADMIN]}
+        '401': {$ref: '#/components/responses/Error'}
+  /me/password:
+    post:
+      summary: Verify current password and revoke all sessions
+      security: [{session: [], csrf: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [currentPassword, newPassword]
+              properties:
+                currentPassword: {type: string, format: password, writeOnly: true}
+                newPassword: {$ref: '#/components/schemas/NewPassword'}
+      responses:
+        '204': {description: Password changed. Sign in again}
+        default: {$ref: '#/components/responses/Error'}
+  /currencies:
+    get:
+      summary: Read supported currency scales
+      security: []
+      responses:
+        '200':
+          description: Sorted by currency code
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [code, minorDigits]
+                  properties:
+                    code: {$ref: '#/components/schemas/Code'}
+                    minorDigits: {type: integer, minimum: 0, maximum: 4}
+  /wallets:
+    get:
+      summary: List owned wallets in creation order
+      parameters:
+        - {in: query, name: page, schema: {type: integer, minimum: 0, default: 0}}
+        - {in: query, name: size, schema: {type: integer, minimum: 1, maximum: 50, default: 20}}
+      responses:
+        '200':
+          description: Owned wallets, including suspended wallets
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/Wallet'}
+        default: {$ref: '#/components/responses/Error'}
+    post:
+      summary: Create an active zero-balance wallet for the caller
+      security: [{session: [], csrf: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [currency]
+              properties:
+                currency: {$ref: '#/components/schemas/Code'}
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Wallet'}
+        '409': {$ref: '#/components/responses/Error'}
+        default: {$ref: '#/components/responses/Error'}
+  /wallets/{id}:
+    get:
+      summary: Fetch an owned wallet
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '200':
+          description: Owned wallet
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Wallet'}
+        '404': {$ref: '#/components/responses/Error'}
+        default: {$ref: '#/components/responses/Error'}
+  /admin/accounts/{id}/status:
+    put:
+      summary: ADMIN only. Disable or reactivate another account
+      security: [{session: [], csrf: []}]
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [status]
+              properties:
+                status: {type: string, enum: [ACTIVE, DISABLED]}
+      responses:
+        '204': {description: Status changed and sessions revoked}
+        '403': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        default: {$ref: '#/components/responses/Error'}
+  /admin/wallets/{id}/status:
+    put:
+      summary: ADMIN only. Suspend or reactivate a wallet
+      security: [{session: [], csrf: []}]
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [status]
+              properties:
+                status: {$ref: '#/components/schemas/WalletStatus'}
+      responses:
+        '204': {description: Status changed}
+        '403': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        default: {$ref: '#/components/responses/Error'}
+components:
+  securitySchemes:
+    session: {type: apiKey, in: cookie, name: JSESSIONID}
+    csrf: {type: apiKey, in: header, name: X-CSRF-TOKEN}
+  parameters:
+    Id: {in: path, name: id, required: true, schema: {type: string, format: uuid}}
+  requestBodies:
+    Credentials:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [email, password]
+            additionalProperties: false
+            properties:
+              email: {type: string, format: email, maxLength: 254, description: ASCII address normalized to lowercase}
+              password: {$ref: '#/components/schemas/NewPassword'}
+  schemas:
+    NewPassword:
+      type: string
+      format: password
+      writeOnly: true
+      minLength: 12
+      maxLength: 72
+      description: At least 12 Unicode code points and at most 72 UTF-8 bytes
+    Code: {type: string, enum: [EUR, JPY, KWD, USD]}
+    WalletStatus: {type: string, enum: [ACTIVE, SUSPENDED]}
+    Wallet:
+      type: object
+      required: [id, currency, status, balanceMinor]
+      properties:
+        id: {type: string, format: uuid}
+        currency: {$ref: '#/components/schemas/Code'}
+        status: {$ref: '#/components/schemas/WalletStatus'}
+        balanceMinor: {type: string, enum: ['0'], readOnly: true}
+  responses:
+    Error:
+      description: 400 invalid input, 401 missing or invalid authentication, 403 CSRF or permission, 404 hidden resource, 409 conflict, 429 throttled, 500 internal failure
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [code, requestId]
+            properties:
+              code: {type: string}
+              requestId: {type: string, format: uuid}
