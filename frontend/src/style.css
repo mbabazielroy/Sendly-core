@@ -1,0 +1,10 @@
+body { margin:0; background:#f4f7f6; color:#132e34; font:16px system-ui }
+main { width:min(90%,760px); margin:4vh auto }
+header { display:flex; align-items:center; justify-content:space-between; font-size:21px }
+span { font-size:13px; color:#075943; background:#d4f5e7; padding:6px 12px; border-radius:24px }
+h1 { font-size:clamp(32px,6vw,52px); letter-spacing:-.05em; margin:10vh 0 0 }
+p { color:#46646a; margin:10px 0 32px }
+table { width:100%; border-spacing:0; background:white; border-radius:16px; overflow:hidden; font-variant-numeric:tabular-nums }
+th,td { padding:22px min(3vw,24px); text-align:right; border-bottom:1px solid #edf1ef }
+th:first-child { text-align:left }
+thead { background:#153840; color:white; font-size:14px }
