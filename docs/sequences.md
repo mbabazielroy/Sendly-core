@@ -50,3 +50,5 @@ sequenceDiagram
 ```
 
 Mutations also require CSRF. Admin status writes require ADMIN. Password changes check the current hash under a row lock, increment revision, record the event and invalidate the calling session. Other sessions fail on their next request.
+
+See [the posting and replay lifecycle](transactions.md) for financial authorization and commit order.
