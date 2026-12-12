@@ -85,6 +85,7 @@ select id from member where id=? and revision=? and status='ACTIVE' for share
 
     @Transactional
     public void status(Actor actor, UUID id, String status) {
+        AdminGuard.lock(db,actor,actor.id());
         if (db.update("update wallet set status=? where id=? and status<>?", status, id, status)
                 != 1) throw new Failure(409, "INVALID_TRANSITION");
         audit.log("WALLET_" + status, actor.id(), id);

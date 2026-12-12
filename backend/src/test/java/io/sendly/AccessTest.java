@@ -119,6 +119,7 @@ class AccessTest {
 
     @Test
     void csrfOriginAndAuthenticationRequired() throws Exception {
+        http.perform(post(AUTH+"login").content("x".repeat(8193))).andExpect(status().isPayloadTooLarge());
         http.perform(get(W)).andExpect(status().isUnauthorized());
         http.perform(post(AUTH + "register")).andExpect(status().isForbidden());
         http.perform(get(AUTH + "csrf").header("Origin", "https://example.test"))
@@ -279,6 +280,7 @@ class AccessTest {
                                 }));
             assertThat(List.of(results.get(0).get(), results.get(1).get()))
                     .containsExactlyInAnyOrder(201, 409);
+            assertThat(db.queryForObject("select count(*) from wallet w join member m on m.id=w.owner_id where email=?",Integer.class,email)).isEqualTo(1);
         }
     }
 }
