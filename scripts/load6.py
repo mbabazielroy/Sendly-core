@@ -15,7 +15,7 @@ def experiment(c):
         owner = l.actor(c)
         x = l.wallet(c, owner)
         y = l.wallet(c, l.actor(c))
-        assert l.post(c, issuer, None, x, 8000)
+        assert l.post(c, issuer, None, x, 9500)
         pairs.append((owner, x, y))
     runs = []
     sustained = "--sustained" in sys.argv
@@ -61,7 +61,7 @@ def experiment(c):
                 )
                 assert l.balance(c, x) == before[i] - expected and l.balance(
                     c, y
-                ) == 8000 - l.balance(c, x)
+                ) == 9500 - l.balance(c, x)
             assert l.scan(c) == 0
             oracle(c)
             print(

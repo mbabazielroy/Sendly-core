@@ -69,6 +69,11 @@ jobs:
       - if: failure()
         run: docker logs sendly || true
 
+      - name: Local demonstration with private database and graceful stop
+        run: |
+          docker tag sendly:ci sendly-demo:local
+          docker tag sendly-db:ci sendly-db:lab
+          scripts/verify-demo.sh
       - name: Scan both images and checksum artifacts
         run: |
           curl -fsSL --retry 3 https://github.com/google/osv-scanner/releases/download/v2.2.4/osv-scanner_linux_amd64 -o "$RUNNER_TEMP/osv"
