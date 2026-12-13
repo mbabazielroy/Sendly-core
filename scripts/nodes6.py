@@ -151,6 +151,20 @@ def exercise(c):
     y = l.wallet(c, l.actor(c))
     for node in a, b:
         node("auth/login", creds, 204)
+    # Optional JFR. Publish counts only. Default recordings may include process metadata.
+    if os.getenv("LAB_JFR"):
+        subprocess.run(
+            [
+                "jcmd",
+                str(processes[1].pid),
+                "JFR.start",
+                "name=nodes",
+                "settings=default",
+                "maxsize=16m",
+            ],
+            check=True,
+            stdout=subprocess.DEVNULL,
+        )
     key = l.uid()
 
     def issue(node):
@@ -189,6 +203,32 @@ def exercise(c):
     assert a("instructions?before=" + str(l.uid())) == []
     a("admin/operations/queue", status=403)
     print("Pending filter, exclusive cursor, unknown cursor and queue scope checked")
+    other = l.actor(c)
+    other_dest = l.wallet(c, other)
+    l.modern = True
+    issuer = l.actor(c, True)
+    assert l.post(c, issuer, None, other_dest, 3)
+    foreign = l.query(c, "select id from instruction where actor=%s", issuer)
+    assert b("instructions?before=" + str(foreign)) == []
+    # Force reads to occupy all four slots in one pool, then release before
+    # the JDBC acquisition timeout. Only the disposable schema is locked.
+    with l.cf.ThreadPoolExecutor(6) as pool:
+        with c.transaction():
+            c.execute("lock table instruction in access exclusive mode")
+            requests = [pool.submit(b, "instructions") for _ in range(6)]
+            for _ in range(150):
+                waiting = l.query(
+                    c,
+                    "select count(*) from pg_stat_activity where datname=current_database() and pg_backend_pid()=any(pg_blocking_pids(pid))",
+                )
+                if waiting == 4:
+                    break
+                time.sleep(0.02)
+            assert waiting == 4 and all(not f.done() for f in requests), waiting
+        assert all(f.result() == pending for f in requests)
+    print(
+        "Foreign cursor empty. Four blocked PostgreSQL sessions and six outstanding reads, all recovered."
+    )
     processes[0].kill()
     processes[0].wait()
     a("instructions", status=503)
@@ -206,6 +246,35 @@ def exercise(c):
         node("instructions", status=401)
     assert l.scan(c) == 0
     oracle(c)
+    if os.getenv("LAB_JFR"):
+        import tempfile, pathlib
+
+        with tempfile.TemporaryDirectory() as directory:
+            file = pathlib.Path(directory) / "nodes.jfr"
+            subprocess.run(
+                [
+                    "jcmd",
+                    str(processes[1].pid),
+                    "JFR.stop",
+                    "name=nodes",
+                    "filename=" + str(file),
+                ],
+                check=True,
+                stdout=subprocess.DEVNULL,
+            )
+            summary = subprocess.check_output(["jfr", "summary", str(file)], text=True)
+            for line in summary.splitlines():
+                if line.strip().startswith(
+                    (
+                        "jdk.ThreadPark ",
+                        "jdk.ExecutionSample ",
+                        "jdk.GarbageCollection ",
+                        "jdk.JavaMonitorEnter ",
+                        "jdk.SocketRead ",
+                        "Duration:",
+                    )
+                ):
+                    print(line.rstrip())
     print(
         "Killed node returned 503, survivor and new login recovered hold, scope revocation returned two 401s, scan and oracle clean"
     )

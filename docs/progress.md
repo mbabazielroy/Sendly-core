@@ -34,3 +34,7 @@ Next implement compensating journal reversals, then scheduled reconciliation and
 ## Phase 5
 
 [Acceptance matrix, lab evidence and Phase 6 plan](phase5.md). Scoped governance, deterministic admission, hold release and consumption passed local tests. Offline classifier and isolated provider experiments completed. Customer settlement, live webhooks, FX execution, multi-node resilience and shadow inference remain deferred. Review [model limitations](models.md).
+
+## Phase 6
+
+Partial. V9, revocation recovery, paginated instruction recovery, fencing, migration, restore, profiling, two-node and mixed-load probes verified locally. Transfer targets missed. See [evidence](phase6.md). Provider financial effects, online projections, live monitoring and shared sessions remain deferred.

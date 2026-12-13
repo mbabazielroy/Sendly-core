@@ -1,0 +1,17 @@
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 8.166 s -- in io.sendly.access.AuthorityTest
+[INFO] Tests run: 18, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 3.528 s -- in io.sendly.access.LedgerTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.186 s -- in io.sendly.access.MoneyTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.368 s -- in io.sendly.FoundationTest
+[INFO] Tests run: 13, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 17.52 s -- in io.sendly.AccessTest
+[INFO] Tests run: 37, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BugInstance size is 0
+[INFO] BUILD SUCCESS
+      Tests  6 passed (6)
+✓ built in 7.67s
+  ✓  1 e2e/ledger.spec.ts:44:1 › an administrator funds a wallet and sends simulated USD to another customer (10.0s)
+  ✓  2 e2e/ledger.spec.ts:108:1 › dual control, blocked self-approval and two lost reversal responses (9.5s)
+  ✓  3 e2e/ledger.spec.ts:196:1 › independent risk review releases a transfer hold without posting (12.1s)
+  ✓  4 e2e/workflow.spec.ts:5:1 › register, authenticate, manage wallets and revoke access (9.0s)
+  4 passed (42.3s)
+found 0 vulnerabilities
+accounting_fault count after browser runs|0

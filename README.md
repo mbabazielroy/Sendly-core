@@ -2,6 +2,12 @@
 
 A simulation-only wallet platform built with Java 21, Spring Boot 4.1.3, Spring Security, PostgreSQL 17, React and TypeScript. Register a synthetic account, create wallets in EUR, JPY, KWD and USD, and change your password. Wallets start empty. Administrators can simulate funding and owners can transfer between active wallets in the same currency. All balances come from committed double-entry postings. No payment integration or real funds.
 
+## Phase 6 · Performance and recovery
+
+[Report and reproducible commands](docs/phase6.md) · [Audit](docs/audit6.md) · [Practice guide](docs/guide6.md) · [Evidence](docs/evidence/)
+
+V9 scopes JIT to improve full scans and allows another eligible investigator to claim work after authority expires. Open Instruction status and holds to find pending work across sessions. Compose uses the pinned image's PostgreSQL UID 70 and rejects incompatible volume ownership. Back up before migration. The projection, two-node router and provider protocol are separate experiments. No settlement or FX execution.
+
 ## Phase 5 • risk and governance
 
 [Report, measured results and Phase 6 proposal](docs/phase5.md) · [Independent review](docs/phase4-audit.md) · [Model cards](docs/models.md) · [40 interviews, exercises and demos](docs/risk-guide.md).

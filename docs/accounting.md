@@ -88,3 +88,7 @@ Each REVERSAL has one eligible original, one case and exactly the inverse lines 
 ## Availability invariant
 
 V8 spendable computes posted balance less live source reservations. The issue, transfer, compensation and review protocols must preserve available >= 0. RELEASE and expiry never journal. CONSUME and post commit together. See [the detailed example and deferred settlement chart](phase5.md).
+
+## Phase 6
+
+Projection data has zero admission authority. The independent checker sums signed posting lines, compares inverse journals, reconstructs live holds and rejects negative available balances. Unverified provider settlement and FX must produce no customer journals. See [Phase 6](phase6.md).

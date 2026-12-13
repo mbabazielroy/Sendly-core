@@ -2,6 +2,7 @@
 
 import json, time, threading, concurrent.futures as futures
 import lab as l
+import sys
 from recovery6 import oracle
 
 
@@ -17,7 +18,9 @@ def experiment(c):
         assert l.post(c, issuer, None, x, 8000)
         pairs.append((owner, x, y))
     runs = []
-    for clients in (1, 4, 16, 1):
+    sustained = "--sustained" in sys.argv
+    for clients in ((4, 1) if sustained else (1, 4, 16, 1)):
+        reps = 1250 if sustained and clients == 4 else 25
         for hot in (True, False):
             start = threading.Barrier(clients + 1)
             before = [l.balance(c, x) for _, x, _ in pairs]
@@ -27,7 +30,7 @@ def experiment(c):
                 times = []
                 with l.connect() as worker:
                     start.wait(15)
-                    for k in range(25):
+                    for k in range(reps):
                         t = time.monotonic()
                         if k % 5 == 0:
                             assert l.balance(worker, x) > 0
@@ -53,7 +56,7 @@ def experiment(c):
                 samples = [j.result() for j in jobs]
                 seconds = time.monotonic() - t
             for i, (_, x, y) in enumerate(pairs):
-                expected = 20 * (
+                expected = (reps * 4 // 5) * (
                     clients if hot and i == 0 else int(not hot and i < clients)
                 )
                 assert l.balance(c, x) == before[i] - expected and l.balance(
@@ -64,7 +67,7 @@ def experiment(c):
             print(
                 clients,
                 hot,
-                round(clients * 25 / seconds, 1),
+                round(clients * reps / seconds, 1),
                 max(waits, default=0),
                 flush=True,
             )
@@ -77,7 +80,9 @@ def experiment(c):
                     ms=samples,
                 )
             )
-    (l.root / "docs/evidence/load.json").write_text(json.dumps(runs, indent=1) + "\n")
+    (
+        l.root / "docs/evidence" / ("sustained.json" if sustained else "load.json")
+    ).write_text(json.dumps(runs, indent=1) + "\n")
 
 
 if __name__ == "__main__":

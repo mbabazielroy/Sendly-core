@@ -57,3 +57,7 @@ See [V3 and V4 ledger schema and ER diagram](accounting.md). The runtime has no 
 ## V7 and V8
 
 See the [ER diagram](phase5.md). V7 adds scopes, proposal, proposal_result, recovery_binding and recovery_case.approval_until. V8 adds risk_policy, risk_epoch, instruction, risk_event, risk_status and spendable. Active holds derive from immutable instruction rows with time and terminal-event predicates. Only a committed journal changes posted value. Reapply runtime.sql and explicitly provision scoped test administrators.
+
+## Phase 6
+
+V9 replaces assigned_once with claim_revision on (decision,actor,revision) for CLAIM. risk_event → latest claim → active_investigator joins current member authority → risk_status. review_risk locks the prior claimant with the participant set. finish_scan has local jit=off. No balance column added. The candidate table is confined to the lab.
