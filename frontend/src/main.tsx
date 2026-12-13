@@ -1,3 +1,5 @@
+import { Operations } from "./Operations"
+import { Activity } from "./Activity"
 import { useEffect, useRef, useState, type FormEvent } from "react"
 import { createRoot } from "react-dom/client"
 import {
@@ -60,7 +62,7 @@ function App() {
   const [currencies, setCurrencies] = useState<Currency[]>([])
   const [wallets, setWallets] = useState<Wallet[]>([])
   const [register, setRegister] = useState(false)
-  const [settings, setSettings] = useState(false)
+  const [view, setView] = useState("Wallets")
   const [busy, setBusy] = useState(true)
   const [message, setMessage] = useState("")
   const [error, setError] = useState("")
@@ -70,7 +72,7 @@ function App() {
   function clear() {
     setUser(undefined)
     setWallets([])
-    setSettings(false)
+    setView("Wallets")
     setRegister(false)
   }
 
@@ -219,24 +221,35 @@ function App() {
       <div className="layout">
         <nav aria-label="Workspace">
           <small>WORKSPACE</small>
-          {[false, true].map((tab) => (
-            <button
-              key={String(tab)}
-              aria-current={settings === tab ? "page" : undefined}
-              disabled={busy}
-              onClick={() => {
-                setSettings(tab)
-                setError("")
-                setMessage("")
-              }}
-            >
-              {tab ? <Settings size={19} /> : <WalletCards size={19} />}
-              {tab ? "Account settings" : "Wallets"}
-            </button>
-          ))}
+          {["Wallets", ...(user.role === "ADMIN" ? ["Operations"] : []), "Account settings"].map(
+            (tab) => (
+              <button
+                key={String(tab)}
+                aria-current={view === tab ? "page" : undefined}
+                disabled={busy}
+                onClick={() => {
+                  setView(tab)
+                  if (tab === "Wallets") void run(load)
+                  setError("")
+                  setMessage("")
+                }}
+              >
+                {tab === "Operations" ? (
+                  <ShieldCheck size={19} />
+                ) : tab === "Account settings" ? (
+                  <Settings size={19} />
+                ) : (
+                  <WalletCards size={19} />
+                )}
+                {tab}
+              </button>
+            ),
+          )}
         </nav>
         <main>
-          {settings ? (
+          {view === "Operations" && user.role === "ADMIN" ? (
+            <Operations member={user} expire={clear} />
+          ) : view === "Account settings" ? (
             <>
               <h1>Account settings</h1>
               <article className="account">
@@ -307,6 +320,13 @@ function App() {
                   </article>
                 ))}
               </div>
+              <Activity
+                member={user}
+                currencies={currencies}
+                wallets={wallets}
+                reload={load}
+                expire={clear}
+              />
               <h2 className="sub">Supported currencies</h2>
               <article className="table">
                 <table>

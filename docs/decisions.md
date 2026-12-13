@@ -33,3 +33,22 @@ Authenticate at the filter chain, then pass the actor to the service. The unique
 ## 008 · Migration and audit privileges — accepted
 
 The owner runs Flyway separately. The app can insert security events but cannot rewrite them or grant a role. Successful mutations share a transaction with their audit event. Auth failures and denials use standalone inserts. Failure to write an event can block an operation. A future independent sink should address owner tampering and alert on ingestion failure.
+
+## 009 · Signed 64-bit units and wider sums
+
+Use signed long and BIGINT for individual postings. The currency-specific scale makes them lossless and simple to index. Reject rather than round excess precision. Limit funding to ten million and transfers to one billion minor units. These are simulator policy choices. Use Math.addExact and subtractExact in Money. BigInteger or unrestricted NUMERIC would avoid fixed-range constraints but increase implementation and interoperability costs. PostgreSQL widens SUM and the procedure checks the resulting wallet range. Browser conversions use BigInt and string transport.
+
+## 010 · Controlled procedure and deferred validation
+
+Only a controlled, least-privilege function writes accounting rows. A two-line journal captures the entire current economic operation. Deferred triggers allow both rows to arrive before validation. This increases PostgreSQL coupling and validation cost while protecting against application mistakes. Supporting multi-leg fees or FX requires a new reviewed posting shape.
+
+## 011 · Locks and permanent replay
+
+Use READ COMMITTED, ordered row locks and a fresh statement after waiting. Keep permanent typed request fields and a unique key on the journal. This avoids a cache or expiring duplicate-prevention record. Serialization and optimistic alternatives, retry policy and scale trade-offs are described in [transactions](transactions.md).
+
+## Phase 4 decisions
+
+1. Append inverse journals under two independent administrator identities. Reject partial compensation until remaining-amount serialization is designed. This preserves evidence at the cost of unresolved cases.
+2. Serialize gross issuance by currency. Net caps would permit recycling. Full scans favor auditability over high-volume throughput.
+3. Coordinate through a shared admission row and a separate advisory scan lock. This keeps one service but needs spare pool capacity. Preserve historical reads and require evidence for reopening.
+4. Keep private Micrometer metrics and defer external collectors. See [alternatives, trade-offs and measurements](phase4.md).

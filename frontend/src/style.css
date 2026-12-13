@@ -464,3 +464,127 @@ dialog::backdrop {
     padding: 10px;
   }
 }
+.activity {
+  display: block;
+  padding: 0;
+  margin: 24px 0;
+  min-width: 0;
+}
+.activity article {
+  margin-top: 18px;
+  overflow-wrap: anywhere;
+}
+.activity .row {
+  flex-wrap: wrap;
+}
+.activity .sub {
+  margin: 20px 0;
+}
+.secondary {
+  background: #e4e0ff;
+  color: #332392;
+}
+.entry {
+  width: 100%;
+  text-align: left;
+  margin: 6px 0;
+  background: white;
+  color: inherit;
+  border: 1px solid var(--line);
+  padding: 16px;
+  flex-wrap: wrap;
+}
+.entry strong {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+.layout main,
+.activity form {
+  min-width: 0;
+}
+.amount {
+  overflow-wrap: anywhere;
+}
+.ops fieldset {
+  min-width: 0;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.ops .monitor {
+  background: #19214e;
+  color: white;
+}
+.monitor small {
+  color: #d4d9fe;
+}
+.stats,
+.tools {
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.stats {
+  margin-top: 20px;
+}
+.stats strong {
+  display: block;
+  font-size: 28px;
+}
+.tools {
+  justify-content: start;
+  margin: 22px 0;
+  gap: 4px;
+}
+.tools button {
+  background: transparent;
+  color: #4134c9;
+  padding: 8px;
+}
+.tools [aria-pressed="true"] {
+  background: #e4e0ff;
+}
+.ops article,
+.ops h2,
+.ops details,
+.ops form,
+.ops .execute {
+  margin: 16px 0;
+}
+.ops h2 {
+  font-size: 21px;
+}
+.ops article {
+  overflow-wrap: anywhere;
+}
+.ops .row,
+nav {
+  flex-wrap: wrap;
+}
+.ops code {
+  font-size: 13px;
+}
+.ops .row + small {
+  margin-top: 12px;
+}
+@media (max-width: 850px) {
+  nav button {
+    width: auto;
+    flex: 1;
+    min-width: 95px;
+    font-size: 13px;
+  }
+  nav button svg {
+    display: none;
+  }
+  .ops .title h1 {
+    font-size: 27px;
+  }
+  .ops .state {
+    margin-left: 0;
+  }
+  .ops article {
+    padding: 16px;
+  }
+}

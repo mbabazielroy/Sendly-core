@@ -1,13 +1,17 @@
 openapi: 3.0.3
 info:
   title: Sendly Core simulation API
-  version: 0.2.0
+  version: 0.4.0
   description: |
     Same-origin browser API. Use a cookie jar. Before each mutation obtain a token from GET /auth/csrf
     with the same session and send it as X-CSRF-TOKEN. Login replaces the session.
     Every application response includes X-Request-Id. Error codes are stable identifiers.
     Registration, login and password changes share 20 attempts per source IP per minute.
-    Never send payment credentials. Balances are simulated integer strings.
+    Never send payment credentials. Balances are simulated integer strings. Wallet GET responses include the live balanceMinor.
+    For posting generate one UUID Idempotency-Key per intent. Retry the identical body and key after
+    a connection failure or HTTP 503. A successful replay returns the original receipt. Changed
+    fields with a committed key return 409. Retention is permanent. Request size limit 8192 bytes.
+    New financial routes require sendly.ledger.enabled=true.
 servers:
   - url: /api/v1
 security:
@@ -193,6 +197,156 @@ paths:
         '403': {$ref: '#/components/responses/Error'}
         '409': {$ref: '#/components/responses/Error'}
         default: {$ref: '#/components/responses/Error'}
+  /transfers:
+    post:
+      summary: Send from your active wallet to an active wallet of the same currency
+      security: [{session: [], csrf: []}]
+      parameters:
+        - {in: header, name: Idempotency-Key, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [source, destination, currency, amountMinor]
+              properties:
+                source: {type: string, format: uuid}
+                destination: {type: string, format: uuid}
+                currency: {$ref: '#/components/schemas/Code'}
+                amountMinor: {type: string, pattern: '^[1-9][0-9]{0,9}$', description: Maximum 1000000000 minor units}
+      responses:
+        '200': {$ref: '#/components/responses/Committed'}
+        '409': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+        default: {$ref: '#/components/responses/Error'}
+  /admin/funding:
+    post:
+      summary: ADMIN only. Fund an active wallet against the simulation reserve
+      security: [{session: [], csrf: []}]
+      parameters:
+        - {in: header, name: Idempotency-Key, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [destination, currency, amountMinor]
+              properties:
+                destination: {type: string, format: uuid}
+                currency: {$ref: '#/components/schemas/Code'}
+                amountMinor: {type: string, pattern: '^[1-9][0-9]{0,9}$', description: Maximum 10000000 minor units}
+      responses:
+        '200': {$ref: '#/components/responses/Committed'}
+        '409': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+        default: {$ref: '#/components/responses/Error'}
+  /transactions:
+    get:
+      summary: Your issued or participated transactions, newest first
+      parameters:
+        - {in: query, name: page, schema: {type: integer, minimum: 0, default: 0}}
+        - {in: query, name: size, schema: {type: integer, minimum: 1, maximum: 50, default: 20}}
+      responses:
+        '200':
+          description: Visible receipts
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/Receipt'}
+        default: {$ref: '#/components/responses/Error'}
+  /transactions/{id}:
+    get:
+      summary: Read an issued or participated receipt
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '200': {$ref: '#/components/responses/Committed'}
+        default: {$ref: '#/components/responses/Error'}
+  /admin/operations:
+    get:
+      summary: ADMIN only. Recent cases, events, runs, controls, findings, notes, usage and activity
+      responses:
+        '200': {description: Bounded operational snapshot, content: {application/json: {schema: {type: object}}}}
+        default: {$ref: '#/components/responses/Error'}
+  /admin/operations/cases:
+    post:
+      summary: ADMIN only. Open with journal reference and reason or advance by case reference
+      security: [{session: [], csrf: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reference, action, note]
+              properties:
+                reference: {type: string, format: uuid}
+                action: {type: string, enum: [OPEN, REVIEW, APPROVE, REJECT, NOTE, CLOSE]}
+                reason: {type: string, enum: [DUPLICATE, WRONG_RECIPIENT, ISSUANCE_ERROR, OTHER]}
+                note: {type: string, minLength: 1, maxLength: 500}
+      responses:
+        '200': {description: Result, content: {application/json: {schema: {type: string, format: uuid}}}}
+        default: {$ref: '#/components/responses/Error'}
+  /admin/operations/cases/{id}/execute:
+    post:
+      summary: ADMIN only. Checker only. Replay key on uncertainty. BLOCKED has null resolution
+      security: [{session: [], csrf: []}]
+      parameters:
+        - {$ref: '#/components/parameters/Id'}
+        - {in: header, name: Idempotency-Key, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '200': {description: Result, content: {application/json: {schema: {type: object, properties: {resolution: {type: string, format: uuid, nullable: true}, state: {type: string, enum: [BLOCKED, EXECUTED]}}}}}}
+        default: {$ref: '#/components/responses/Error'}
+  /admin/operations/policy:
+    post:
+      summary: ADMIN only. Append gross minor-unit ceilings
+      security: [{session: [], csrf: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [currency, gross, daily, issuer, customer, note]
+              properties:
+                currency: {$ref: '#/components/schemas/Code'}
+                gross: {type: string, pattern: '^[1-9][0-9]{0,17}$'}
+                daily: {type: string, pattern: '^[1-9][0-9]{0,17}$'}
+                issuer: {type: string, pattern: '^[1-9][0-9]{0,17}$'}
+                customer: {type: string, pattern: '^[1-9][0-9]{0,17}$'}
+                note: {type: string, minLength: 1, maxLength: 500}
+      responses:
+        '200': {description: Result, content: {application/json: {schema: {type: integer, format: int64}}}}
+        default: {$ref: '#/components/responses/Error'}
+  /admin/operations/mode:
+    post:
+      summary: ADMIN only. Change safety mode or INVESTIGATE with finding ID
+      security: [{session: [], csrf: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [mode, note]
+              properties:
+                mode: {type: string, enum: [NORMAL, RESTRICTED, READ_ONLY, INVESTIGATE]}
+                finding: {type: string, format: uuid}
+                note: {type: string, minLength: 1, maxLength: 500}
+      responses:
+        '204': {description: Recorded}
+        default: {$ref: '#/components/responses/Error'}
+  /admin/operations/scan:
+    post:
+      summary: ADMIN only. Run reconciliation and return run ID
+      security: [{session: [], csrf: []}]
+      responses:
+        '200': {description: Result, content: {application/json: {schema: {type: string, format: uuid}}}}
+        default: {$ref: '#/components/responses/Error'}
 components:
   securitySchemes:
     session: {type: apiKey, in: cookie, name: JSESSIONID}
@@ -212,6 +366,20 @@ components:
               email: {type: string, format: email, maxLength: 254, description: ASCII address normalized to lowercase}
               password: {$ref: '#/components/schemas/NewPassword'}
   schemas:
+    Receipt:
+      type: object
+      required: [id, category, destination, currency, amountMinor, postedAt, requestId]
+      properties:
+        id: {type: string, format: uuid}
+        category: {type: string, enum: [FUND, TRANSFER, REVERSAL]}
+        original: {type: string, format: uuid, nullable: true}
+        reversedBy: {type: string, format: uuid, nullable: true}
+        source: {type: string, format: uuid, nullable: true}
+        destination: {type: string, format: uuid}
+        currency: {$ref: '#/components/schemas/Code'}
+        amountMinor: {type: string, pattern: '^[1-9][0-9]*$'}
+        postedAt: {type: string, format: date-time}
+        requestId: {type: string, format: uuid}
     NewPassword:
       type: string
       format: password
@@ -228,8 +396,13 @@ components:
         id: {type: string, format: uuid}
         currency: {$ref: '#/components/schemas/Code'}
         status: {$ref: '#/components/schemas/WalletStatus'}
-        balanceMinor: {type: string, enum: ['0'], readOnly: true}
+        balanceMinor: {type: string, pattern: '^(0|[1-9][0-9]*)$', readOnly: true}
   responses:
+    Committed:
+      description: Committed journal with the original request ID
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Receipt'}
     Error:
       description: 400 invalid input, 401 missing or invalid authentication, 403 CSRF or permission, 404 hidden resource, 409 conflict, 429 throttled, 500 internal failure
       content:

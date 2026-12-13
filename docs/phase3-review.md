@@ -1,0 +1,14 @@
+# Phase 3 review at 88bc0ed
+
+Evidence from the checked-out V1–V4 migrations, runtime.sql, Ledger, Transactions, Activity, Money, AdminGuard, reconciliation SQL, tests and CI. Run scripts/lab.py audit on the isolated local cluster. Results are finite observations.
+
+| Severity | Finding and reproduction | Treatment and residual risk |
+|---|---|---|
+| High policy gap | V3 post_simulation accepted three successive ten-million-unit FUND calls to one wallet. Individual checks all passed. | Enforce versioned gross budgets under lock. Policy administrators remain trusted. |
+| High trust boundary | SET ROLE sendly_app under the runtime EXECUTE grant rejected a USER as issuer, denied direct posting deletion but accepted a valid administrator UUID and revision supplied by the caller. | Keep role isolation, fixed search paths and server-derived actors. Database credentials confer service-level trust. Independent cryptographic end-user proof remains outside the lab. |
+| Medium monitoring gap | scripts/reconcile.sql checked two positive categories and overall reserves. It had no reversal, limit, durable run or overlap model. | Replace with a single snapshot diagnostic and stored runs. Automated checks cannot validate external backing. |
+| Medium recovery risk | Activity.tsx persists an uncertain key in sessionStorage and clears on most 4xx. Closing the tab can lose the key. | Keep permanent backend keys and restore pending reversal key on case refresh. Check history before new intents. Browser storage is not a durable queue. |
+| Medium race exposure for new features | V3 acquires advisory key, sorted member share, wallet and account locks, then rereads balances. A separate reversal writer or unlocked mode flag would race. | Require common locks, status and revision validation and a gate. New writers must follow this order. |
+| Low verified cases | lab.py observed correct funding competing with transfer, duplicate vs suspension, replay after wallet suspension and stale session rejection. V3 returns the prior receipt with no financial effect. | Preserve replay for active callers. Disabled members may not authenticate. Advisory hash collisions can add waits. |
+| Low residual | Money.java rejects malformed decimals and exact-overflow cases. Transactions accepts only positive canonical integer strings. Ledger.history scopes by actor or participant. V3 indexes source, destination, actor and posting account. | Keep negative tests. History grows with aggregates and offset pagination can shift. Participants see wallet identifiers. |
+| Medium infrastructure | Definer search paths use pg_catalog, public, pg_temp. V4 restricts reads to projections. CI pins action SHAs and image digests, strict Maven mirror checksums still trust the publisher. | Keep explicit EXECUTE grants and rescan dependencies. No container OS or independent signature certification. |

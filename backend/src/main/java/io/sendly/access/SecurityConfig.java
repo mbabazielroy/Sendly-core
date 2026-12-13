@@ -61,10 +61,16 @@ class SecurityConfig {
                                                 "/api/v1/auth/register",
                                                 "/api/v1/auth/login")
                                         .permitAll()
-                                        .requestMatchers("/api/v1/admin/**")
+                                        .requestMatchers(
+                                                "/api/v1/admin/**",
+                                                "/actuator/metrics",
+                                                "/actuator/metrics/**")
                                         .hasRole("ADMIN")
                                         .requestMatchers(
                                                 "/api/v1/me",
+                                                "/api/v1/transfers",
+                                                "/api/v1/transactions",
+                                                "/api/v1/transactions/**",
                                                 "/api/v1/me/password",
                                                 "/api/v1/auth/logout",
                                                 "/api/v1/wallets",
@@ -120,6 +126,12 @@ class SecurityConfig {
             UUID id = UUID.randomUUID();
             req.setAttribute("requestId", id);
             res.setHeader("X-Request-Id", id.toString());
+            if (java.util.Set.of("POST", "PUT", "PATCH").contains(req.getMethod())
+                    && (req.getContentLengthLong() > 8192
+                            || req.getHeader("Transfer-Encoding") != null)) {
+                Problems.reject(req, res, 413, "REQUEST_TOO_LARGE");
+                return;
+            }
             var auth = SecurityContextHolder.getContext().getAuthentication();
             if (auth != null
                     && auth.getPrincipal() instanceof Actor actor
