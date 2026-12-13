@@ -117,7 +117,18 @@ def phase3(c):
     )
     assert results == [original, 1] and post(c, a, None, x, 100, k) == original
     c.execute("update wallet set status='ACTIVE' where id=%s", (x,))
-    c.execute("update member set revision=1 where id=%s", (a,))
+    with cf.ThreadPoolExecutor(1) as pool:
+        with c.transaction():
+            c.execute("update member set revision=1 where id=%s", (a,))
+
+            def pending():
+                with connect() as worker:
+                    reject("P3002", lambda: post(worker, a, None, x, 11))
+
+            f = pool.submit(pending)
+            wait_block(c)
+        f.result()
+    assert balance(c, x) == 90
     reject("P3002", lambda: post(c, a, None, x, 100, k))
     c.execute(
         "grant execute on function post_simulation(uuid,bigint,text,uuid,uuid,uuid,uuid,text,bigint) to sendly_app"
@@ -182,6 +193,22 @@ def phase4(c):
         return benchmark(c)
     if "kill" in sys.argv:
         return kill_app(c, ref)
+    reject("P4002", lambda: step(c, maker, uid(), "OPEN"))
+    reject("P3002", lambda: step(c, u, original, "OPEN"))
+    target = post(c, b, None, y, 2)
+    case = step(c, maker, target, "OPEN")
+    other = actor(c, True)
+    choices = race(
+        lambda d: step(d, b, case, "REVIEW"), lambda d: step(d, other, case, "REVIEW")
+    )
+    assert choices.count(case) == 1 and choices.count("P4002") == 1, choices
+    reviewer = query(c, "select checker from recovery_case where id=%s", case)
+    step(c, reviewer, case, "REJECT")
+    reject("P4002", lambda: execute(c, reviewer, case, uid()))
+    assert query(c, "select count(*) from journal where original=%s", target) == 0
+    print(
+        "revocation while waiting, invalid references, competing reviewers and terminal rejection passed"
+    )
     combinations(c, maker)
     for seed in [42, 780301, 20261213]:
         model(c, maker, seed)

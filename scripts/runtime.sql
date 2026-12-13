@@ -36,6 +36,15 @@ BEGIN
  END;
 END $$;
 ROLLBACK;
+REVOKE ALL ON financial_gate,control_event,recovery_case,case_event,usage_report,issuance_policy,issuance_lock,
+ reconciliation_run,finding,investigation FROM sendly_app;
 GRANT SELECT ON financial_gate,control_event,recovery_case,case_event,usage_report,issuance_policy,
  reconciliation_run,finding,investigation TO sendly_app;
 GRANT EXECUTE ON FUNCTION begin_scan,finish_scan,case_step,execute_recovery,operational_control,set_budget TO sendly_app;
+DO $$
+BEGIN
+ IF EXISTS(SELECT FROM unnest(ARRAY['financial_gate','control_event','recovery_case','case_event',
+   'issuance_policy','issuance_lock','reconciliation_run','finding','investigation']) t(name)
+   WHERE has_table_privilege('sendly_app',name,'INSERT,UPDATE,DELETE,TRUNCATE'))
+ THEN RAISE EXCEPTION 'Unsafe recovery grants'; END IF;
+END $$;

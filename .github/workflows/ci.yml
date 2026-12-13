@@ -45,6 +45,11 @@ jobs:
             docker exec -i "$PG_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U sendly -f /runtime.sql
           docker run -d --name sendly --network host -e DB_PASSWORD -e COOKIE_SECURE=false -e SENDLY_LEDGER_ENABLED=true sendly:ci
       - run: sh scripts/smoke.sh
+      - name: Isolated migration, contention, recovery and model checks
+        run: |
+          python3.12 -m venv "$RUNNER_TEMP/lab"
+          "$RUNNER_TEMP/lab/bin/pip" install --only-binary=:all: --require-hashes -r scripts/lab-requirements.txt
+          "$RUNNER_TEMP/lab/bin/python" scripts/lab.py
       - run: npx playwright install --with-deps chromium && npm run e2e
         env:
           PG_CONTAINER: ${{ job.services.postgres.id }}
