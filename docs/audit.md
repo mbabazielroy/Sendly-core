@@ -28,3 +28,13 @@ V1 enforces uppercase three-letter codes, scales 0–4, FK and owner/currency un
 ## Retest
 
 Boot 4.1.3 passed Maven -C clean verify (3 tests). The same OSV command reported no issues after 54 archive extraction calls. Vitest passed 4 tests and npm audit reported zero findings after adding Playwright.
+
+## Phase 2 remediation evidence
+
+PR #1 CI run 49035065438 passed. V2 adds the ownership FK. The test profile targets sendly_test, and migration mode exits before serving requests. The web runtime uses sendly_app. PostgreSQL privilege checks returned false for event UPDATE, event DELETE and member.role UPDATE. Playwright passed against this restricted login. The migration owner remains an elevated local bootstrap account. Archive scans cover packaged Java dependencies only. Rerun with OSV Scanner 2.2.4 from the repository root after building.
+
+```sh
+dir=$(mktemp -d)
+unzip -q backend/target/core-*.jar 'BOOT-INF/lib/*' -d "$dir"
+osv-scanner scan source --experimental-plugins java/archive -r "$dir"
+```

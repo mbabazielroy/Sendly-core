@@ -6,3 +6,10 @@
 - Follow docs/architecture.md for posting invariants. A mutation needs authorization, failure-path tests and an explicit transaction boundary. Never edit an applied Flyway migration.
 - Keep secrets out of commits and logs. Use only disposable development databases for tests. Follow README.md for setup, Maven verification and npm tests/build. Verify changes to packaging with Compose and check both GET routes.
 - Record actual results, skipped checks and remaining risks in docs/progress.md. Update README, roadmap, architecture and decisions when contracts, scope or trade-offs change. Document workload and environment with any benchmark.
+
+## Identity and wallet changes
+
+- Read SECURITY.md and docs/schema.md. Use synthetic accounts, a separate sendly_test database and the README provisioning flow. Never pass migration credentials to the web runtime.
+- Require Spring Security and server-derived owners. Preserve CSRF, lifecycle checks and revision revocation. Never include DTOs, passwords, tokens or cookies in diagnostics.
+- Update docs/openapi.yaml alongside routes. Add successful and negative PostgreSQL tests, including contention for uniqueness changes. Keep the Playwright journey passing using normal credentials and browser CSRF.
+- Run SpotBugs, npm audit, TypeScript, Vitest, image smoke checks and Chromium. Record dependency scanner scope. An automated accessibility scan cannot certify accessibility.

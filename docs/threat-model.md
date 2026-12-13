@@ -1,0 +1,17 @@
+# Threat model
+
+Assets include password hashes, session authority, wallet ownership and event history. Trust boundaries separate untrusted browsers from Spring, Spring from the database owner, and dependency publishers from CI. A privileged operator can change any lab data.
+
+| Scenario | Control and evidence | Residual risk |
+|---|---|---|
+| Account probing or guessing | Same registration response, generic credential failure, dummy bcrypt work, PostgreSQL rate window. AccessTest checks known and unknown users. | No email proof. Registration followed by login can reveal prior ownership. Distributed sources bypass IP limits. |
+| Session theft or fixation | HttpOnly, Strict cookie, replacement at login, idle and absolute expiry, revision checks. Browser and MockMvc exercise lifecycle. | Local HTTP, compromised browser and already running requests. |
+| Cross-site writes | Spring CSRF, same-origin client, no CORS grant, CSP. Missing token rejected. | Script injection on the same origin can act as the user. |
+| Cross-user reads and role injection | Owner in SQL predicate, 404 on miss, role from database, strict DTOs, admin routes. AccessTest covers both role and ownership. | No independent PostgreSQL row-level security. |
+| Concurrent duplicate wallets | UNIQUE and ON CONFLICT, two independent login sessions in test. | A retry receives conflict. Transfer idempotency remains a separate future requirement. |
+| Value fabrication | Unknown fields rejected. No balance column or mutation endpoint. | Future posting service must reject suspended wallets inside the posting transaction. |
+| Event tampering | Runtime INSERT only, transactionally coupled writes. | Compromised runtime can forge events, owner can remove them. |
+| Resource exhaustion | Bounded page and password sizes, throttle before hashing. | Session creation, log flooding and distributed traffic require upstream limits. |
+| Dependency substitution | SHA-pinned actions, digest-pinned images, checksum enforcement and lockfile. | Toolchain drift and shared trust in mirror checksums. |
+
+Revisit for money movement, external exposure, additional clients, role delegation or multi-instance deployment. No penetration test or compliance certification is implied.

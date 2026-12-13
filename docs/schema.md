@@ -1,0 +1,49 @@
+# PostgreSQL schema
+
+Flyway [V1](../backend/src/main/resources/db/migration/V1__catalog_and_wallets.sql) creates currency and wallet. [V2](../backend/src/main/resources/db/migration/V2__identity.sql) adds member, status, ownership, audit and rate windows. Upgrades preserve existing constraints. V2 refuses unattributed legacy wallets.
+
+```mermaid
+erDiagram
+  MEMBER ||--o{ WALLET : owns
+  CURRENCY ||--o{ WALLET : denominates
+  MEMBER {
+    uuid id PK
+    text email UK
+    text password_hash
+    text role
+    text status
+    bigint revision
+    timestamptz created_at
+  }
+  WALLET {
+    uuid id PK
+    uuid owner_id FK
+    text currency_code FK
+    text status
+    timestamptz created_at
+  }
+  CURRENCY {
+    text code PK
+    smallint minor_digits
+  }
+  SECURITY_EVENT {
+    bigint id PK
+    uuid request_id
+    text action
+    uuid actor
+    uuid target
+    timestamptz occurred_at
+  }
+  AUTH_WINDOW {
+    inet source PK
+    timestamptz started
+    int attempts
+  }
+```
+
+- Member email uniqueness applies after strip and lowercase. The application validates ASCII address syntax. The database checks normalized storage. A bcrypt format check is deliberately tied to cost 12. Migrate it before changing cost or algorithm.
+- Wallet uniqueness covers (owner_id, currency_code) even during suspension. The paging index orders each owner's rows by creation time and UUID. There is no persisted balance. The API returns "0" because the ledger does not exist.
+- Members start ACTIVE. Administrators can transition another account ACTIVE ↔ DISABLED. Both transitions invalidate earlier revisions. Wallets start ACTIVE and allow ACTIVE ↔ SUSPENDED by an administrator only. Both states remain readable by the owner. A repeated status, missing target or account self-change returns 409. Neither resource has a delete endpoint.
+- Security event actor and target are soft references because anonymous events, unknown resources and different resource types are possible. No credential is stored there. The retention index covers occurred_at.
+- The per-IP window uses one atomic upsert. Concurrent attempts share the same counter. The cleanup task runs every ten minutes.
+- [Runtime grants](../scripts/runtime.sql) restrict column writes. The migration owner is required separately. Upgrade by forward migration after a tested backup. The previous application cannot enforce V2 ownership, so avoid reverting to it against populated data.
