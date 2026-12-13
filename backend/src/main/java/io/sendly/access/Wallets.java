@@ -11,7 +11,13 @@ import java.util.*;
 
 @Service
 class Wallets {
-    record Wallet(UUID id, String currency, String status, String balanceMinor) {}
+    record Wallet(
+            UUID id,
+            String currency,
+            String status,
+            String balanceMinor,
+            String reservedMinor,
+            String availableMinor) {}
 
     // Existing wallets use the ledger projection. A newly inserted wallet has no postings.
     private static final RowMapper<Wallet> ROW =
@@ -20,7 +26,9 @@ class Wallets {
                             r.getObject("id", UUID.class),
                             r.getString("currency_code"),
                             r.getString("status"),
-                            r.getString("balance"));
+                            r.getString("balance"),
+                            r.getString("reserved"),
+                            r.getString("available"));
     private final JdbcTemplate db;
     private final Audit audit;
 
@@ -46,9 +54,9 @@ select id from member where id=? and revision=? and status='ACTIVE' for share
                 db
                         .query(
                                 """
-                                insert into wallet(owner_id,currency_code) values (?,?)
-                                on conflict(owner_id,currency_code) do nothing returning *, 0 as balance
-                                """,
+insert into wallet(owner_id,currency_code) values (?,?)
+on conflict(owner_id,currency_code) do nothing returning *, 0 as balance,0 as reserved,0 as available
+""",
                                 ROW,
                                 owner.id(),
                                 currency)
@@ -63,7 +71,7 @@ select id from member where id=? and revision=? and status='ACTIVE' for share
         if (page < 0 || size < 1 || size > 50) throw new Failure(400, "INVALID_PAGE");
         return db.query(
                 """
-                select * from wallet_balance where owner_id=? order by created_at,id limit ? offset ?
+                select * from spendable where owner_id=? order by created_at,id limit ? offset ?
                 """,
                 ROW,
                 owner.id(),
@@ -73,7 +81,7 @@ select id from member where id=? and revision=? and status='ACTIVE' for share
 
     Wallet get(Actor owner, UUID id) {
         return db
-                .query("select * from wallet_balance where owner_id=? and id=?", ROW, owner.id(), id)
+                .query("select * from spendable where owner_id=? and id=?", ROW, owner.id(), id)
                 .stream()
                 .findFirst()
                 .orElseThrow(
@@ -85,7 +93,7 @@ select id from member where id=? and revision=? and status='ACTIVE' for share
 
     @Transactional
     public void status(Actor actor, UUID id, String status) {
-        AdminGuard.lock(db,actor,actor.id());
+        AdminGuard.lock(db, actor, actor.id());
         if (db.update("update wallet set status=? where id=? and status<>?", status, id, status)
                 != 1) throw new Failure(409, "INVALID_TRANSITION");
         audit.log("WALLET_" + status, actor.id(), id);

@@ -206,7 +206,7 @@ class AccessTest {
         String wallet = create(user);
         var adminEmail = "admin" + email;
         register(adminEmail);
-        db.update("update member set role='ADMIN' where email=?", adminEmail);
+        db.update("update member set role='ADMIN', scopes='{ISSUE,CONTROL,RECOVERY,RISK}' where email=?", adminEmail);
         var admin = login(adminEmail);
         String path = API + "/admin/wallets/" + wallet + "/status";
         send(admin, put(path), "{\"status\":\"SUSPENDED\"}").andExpect(status().isNoContent());
@@ -298,7 +298,7 @@ class AccessTest {
         register(be);
         register(ce);
         register(ae);
-        db.update("update member set role='ADMIN' where email=?", ae);
+        db.update("update member set role='ADMIN', scopes='{ISSUE,CONTROL,RECOVERY,RISK}' where email=?", ae);
         var user = login(email);
         var second = login(be);
         var outsider = login(ce);
@@ -362,7 +362,7 @@ class AccessTest {
         http.perform(get("/actuator/metrics").session(user)).andExpect(status().isForbidden());
         send(user, post(ops + "/scan"), "{}").andExpect(status().isForbidden());
         send(user, post(ops + "/cases"), "{}").andExpect(status().isForbidden());
-        db.update("update member set role='ADMIN' where email=?", email);
+        db.update("update member set role='ADMIN', scopes='{ISSUE,CONTROL,RECOVERY,RISK}' where email=?", email);
         var admin = login(email);
         http.perform(get("/actuator/metrics").session(admin)).andExpect(status().isOk());
         http.perform(get(ops).session(admin)).andExpect(status().isOk());

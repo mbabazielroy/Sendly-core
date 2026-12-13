@@ -79,4 +79,9 @@ class Transactions {
     Ledger.Receipt detail(@AuthenticationPrincipal Actor actor, @PathVariable UUID id) {
         return ledger.detail(actor, id);
     }
+
+    @GetMapping("/instructions")
+    List<Map<String, Object>> instructions(@AuthenticationPrincipal Actor a) {
+        return ledger.instructions(a);
+    }
 }

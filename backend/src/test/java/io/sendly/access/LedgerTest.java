@@ -37,11 +37,13 @@ class LedgerTest {
         String email = randomUUID() + "@example.test";
         var id =
                 db.queryForObject(
-                        "insert into member(email,password_hash,role) values(?,?,?) returning id",
+                        "insert into member(email,password_hash,role,scopes)"
+                            + " values(?,?,?,?::text[]) returning id",
                         UUID.class,
                         email,
                         HASH,
-                        role);
+                        role,
+                        role.equals("ADMIN") ? "{CONTROL,ISSUE,RECOVERY,RISK}" : "{}");
         return new Actor(id, email, role, 0);
     }
 
@@ -99,22 +101,28 @@ class LedgerTest {
     @Test
     void economicsReplayAndOwnership() {
         UUID key = randomUUID();
-        UUID journal = fund(x, 10_000_000, key);
-        assertThat(fund(x, 10_000_000, key)).isEqualTo(journal);
+        assertThatThrownBy(() -> fund(x, 10_000_000, key)).hasMessage("RISK_REJECTED");
+        keyForAllowedFunding();
+    }
+
+    void keyForAllowedFunding() {
+        UUID key = randomUUID();
+        UUID journal = fund(x, 99_999, key);
+        assertThat(fund(x, 99_999, key)).isEqualTo(journal);
         assertThatThrownBy(() -> fund(x, 1, key)).hasMessage("KEY_CONFLICT");
-        assertThatThrownBy(() -> fund(y, 10_000_000, key)).hasMessage("KEY_CONFLICT");
+        assertThatThrownBy(() -> fund(y, 99_999, key)).hasMessage("KEY_CONFLICT");
         assertThat(
                         count(
                                 "posting p join ledger_account l on l.id=p.account_id where"
                                         + " journal_id=? and classification='ASSET' and"
-                                        + " signed_minor=10000000",
+                                        + " signed_minor=99999",
                                 journal))
                 .isOne();
         assertThat(
                         count(
                                 "posting p join ledger_account l on l.id=p.account_id where"
                                         + " journal_id=? and classification='LIABILITY' and"
-                                        + " signed_minor=-10000000",
+                                        + " signed_minor=-99999",
                                 journal))
                 .isOne();
         UUID transfer = send(a, x, y, 321, key);
@@ -122,7 +130,7 @@ class LedgerTest {
         assertThat(ledger.detail(b, transfer).amountMinor()).isEqualTo("321");
         assertThatThrownBy(() -> ledger.detail(b, journal)).hasMessage("NOT_FOUND");
         assertThat(wallets.get(b, y).balanceMinor()).isEqualTo("321");
-        assertThat(balance(x)).isEqualTo(9999679);
+        assertThat(balance(x)).isEqualTo(99_999 - 321);
         assertThatThrownBy(() -> send(b, x, y, 1, randomUUID())).hasMessage("WALLET_UNAVAILABLE");
         assertThatThrownBy(() -> send(a, x, randomUUID(), 1, randomUUID()))
                 .hasMessage("WALLET_UNAVAILABLE");
@@ -544,7 +552,7 @@ from ledger_account where wallet_id in (?,?)
                 assertThat(
                                 count(
                                         "recovery_case where id=? and state='APPROVED' and"
-                                            + " execution_key is null",
+                                                + " execution_key is null",
                                         ref))
                         .isOne();
                 assertThat(balance(x)).isEqualTo(15);
@@ -575,8 +583,71 @@ from ledger_account where wallet_id in (?,?)
             var scan = scans.scan(admin);
             assertThat(count("reconciliation_run where id=? and status='CLEAN'", scan)).isOne();
             ops.mode(admin, randomUUID(), new Operations.Control("NORMAL", null, "verified"));
+            verifyRestore(checker);
         } finally {
             db.update("update financial_gate set mode='NORMAL'");
         }
+    }
+
+    void verifyRestore(Actor checker) {
+        var ref =
+                db.queryForObject("select id from proposal where maker=?", UUID.class, admin.id());
+        Operations.Decision approval = new Operations.Decision(ref, "APPROVE", "verified");
+        assertThatThrownBy(() -> ops.decide(admin, randomUUID(), approval)).hasMessage("FORBIDDEN");
+        assertThat(count("financial_gate where mode='READ_ONLY'")).isOne();
+        ops.decide(checker, randomUUID(), approval);
+        assertThat(count("financial_gate where mode='NORMAL'")).isOne();
+    }
+
+    @Test
+    void reserveAndConsumeOnce() throws Exception {
+        Actor checker = member("ADMIN");
+        UUID original = fund(x, 75000, randomUUID()), key = randomUUID();
+        assertThatThrownBy(() -> send(a, x, y, 60000, key)).hasMessage("RISK_REVIEW");
+        assertThatThrownBy(() -> send(a, x, y, 60000, key)).hasMessage("RISK_REVIEW");
+        assertThatThrownBy(() -> send(a, x, y, 60001, key)).hasMessage("KEY_CONFLICT");
+        assertThat(count("spendable where id=? and reserved=60000 and available=15000", x)).isOne();
+        assertThatThrownBy(() -> send(a, x, y, 15001, randomUUID()))
+                .hasMessage("INSUFFICIENT_FUNDS");
+        assertThat(reverse(checker, approve(checker, original), randomUUID())).isNull();
+        var ref =
+                db.queryForObject(
+                        "select id from instruction where actor=? and client_key=?",
+                        UUID.class,
+                        a.id(),
+                        key);
+        ops.review(checker, randomUUID(), new Operations.Decision(ref, "CLAIM", "evidence"));
+        var decision = new Operations.Decision(ref, "CONSUME", "verified");
+        db.update("update wallet set status='SUSPENDED' where id=?", y);
+        assertThatThrownBy(() -> ops.review(checker, randomUUID(), decision))
+                .hasMessage("WALLET_UNAVAILABLE");
+        db.update("update wallet set status='ACTIVE' where id=?", y);
+        var results = race(4, i -> ops.review(checker, randomUUID(), decision).resolution());
+        assertThat(new HashSet<>(results)).hasSize(1);
+        assertThat(send(a, x, y, 60000, key).toString()).isEqualTo(results.getFirst());
+        assertThat(balance(x)).isEqualTo(15000);
+        assertThat(balance(y)).isEqualTo(60000);
+        assertThat(count("spendable where id=? and reserved=0", x)).isOne();
+    }
+
+    @Test
+    void recoveryApprovalWithdrawalAndExpiry() {
+        Actor checker = member("ADMIN");
+        UUID ref = approve(checker, fund(x, 10, randomUUID()));
+        step(checker, ref, "WITHDRAW");
+        assertThatThrownBy(() -> reverse(checker, ref, randomUUID()))
+                .hasMessage("INVALID_TRANSITION");
+        step(checker, ref, "REVIEW");
+        step(checker, ref, "APPROVE");
+        db.update("update recovery_case set approval_until=now() where id=?", ref);
+        assertThatThrownBy(() -> reverse(checker, ref, randomUUID()))
+                .hasMessage("INVALID_TRANSITION");
+        step(admin, ref, "REASSIGN");
+        var next = member("ADMIN");
+        step(next, ref, "REVIEW");
+        step(next, ref, "APPROVE");
+        db.update("update member set scopes='{}' where id=?", next.id());
+        assertThatThrownBy(() -> reverse(next, ref, randomUUID())).hasMessage("FORBIDDEN");
+        assertThat(balance(x)).isEqualTo(10);
     }
 }
