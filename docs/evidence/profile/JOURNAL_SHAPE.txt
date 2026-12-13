@@ -1,0 +1,31 @@
+Subquery Scan on lines  (cost=411.53..487.13 rows=2520 width=100) (actual time=6.867..6.871 rows=0 loops=1)
+  Buffers: shared hit=115
+  ->  HashAggregate  (cost=411.53..461.93 rows=2520 width=165) (actual time=6.865..6.869 rows=0 loops=1)
+        Group Key: j.id
+        Filter: ((count(p.id) <> 2) OR ((j.category <> 'REVERSAL'::text) AND ((count(*) FILTER (WHERE ((p.signed_minor = j.amount) AND (((j.category = 'FUND'::text) AND (a.platform_code = 'SIM_RESERVE'::text)) OR (a.wallet_id = j.source)))) <> 1) OR (count(*) FILTER (WHERE ((p.signed_minor = (- j.amount)) AND (a.wallet_id = j.destination))) <> 1))))
+        Batches: 1  Memory Usage: 625kB
+        Rows Removed by Filter: 2516
+        Buffers: shared hit=115
+        ->  Hash Left Join  (cost=131.40..272.93 rows=5040 width=140) (actual time=0.852..3.704 rows=5032 loops=1)
+              Hash Cond: (p.account_id = a.id)
+              Buffers: shared hit=115
+              ->  Hash Right Join  (cost=109.70..237.89 rows=5040 width=108) (actual time=0.832..2.754 rows=5032 loops=1)
+                    Hash Cond: (p.journal_id = j.id)
+                    Buffers: shared hit=114
+                    ->  Seq Scan on posting p  (cost=0.00..114.20 rows=5320 width=56) (actual time=0.004..0.334 rows=5032 loops=1)
+                          Buffers: shared hit=61
+                    ->  Hash  (cost=78.20..78.20 rows=2520 width=68) (actual time=0.809..0.810 rows=2516 loops=1)
+                          Buckets: 4096  Batches: 1  Memory Usage: 288kB
+                          Buffers: shared hit=53
+                          ->  Seq Scan on journal j  (cost=0.00..78.20 rows=2520 width=68) (actual time=0.011..0.315 rows=2516 loops=1)
+                                Buffers: shared hit=53
+              ->  Hash  (cost=15.20..15.20 rows=520 width=64) (actual time=0.010..0.010 rows=8 loops=1)
+                    Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                    Buffers: shared hit=1
+                    ->  Seq Scan on ledger_account a  (cost=0.00..15.20 rows=520 width=64) (actual time=0.004..0.005 rows=8 loops=1)
+                          Buffers: shared hit=1
+Settings: jit = 'off'
+Planning:
+  Buffers: shared hit=14
+Planning Time: 0.469 ms
+Execution Time: 7.081 ms

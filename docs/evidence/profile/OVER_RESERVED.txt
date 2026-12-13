@@ -1,0 +1,49 @@
+Hash Join  (cost=69.47..13628.57 rows=173 width=144) (actual time=1.079..1.082 rows=0 loops=1)
+  Hash Cond: (w.id = a_1.wallet_id)
+  Join Filter: (((- COALESCE((SubPlan 1), '0'::numeric)) - (COALESCE(sum(i.amount), '0'::numeric))) < '0'::numeric)
+  Rows Removed by Join Filter: 4
+  Buffers: shared hit=163
+  ->  Nested Loop  (cost=47.77..13605.50 rows=520 width=112) (actual time=0.043..0.062 rows=4 loops=1)
+        Buffers: shared hit=6
+        ->  Hash Join  (cost=21.70..39.41 rows=520 width=80) (actual time=0.021..0.025 rows=4 loops=1)
+              Hash Cond: (w.id = a.wallet_id)
+              Buffers: shared hit=2
+              ->  Seq Scan on wallet w  (cost=0.00..16.10 rows=610 width=16) (actual time=0.004..0.006 rows=4 loops=1)
+                    Buffers: shared hit=1
+              ->  Hash  (cost=15.20..15.20 rows=520 width=64) (actual time=0.009..0.009 rows=4 loops=1)
+                    Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                    Buffers: shared hit=1
+                    ->  Seq Scan on ledger_account a  (cost=0.00..15.20 rows=520 width=64) (actual time=0.001..0.002 rows=8 loops=1)
+                          Buffers: shared hit=1
+        ->  Aggregate  (cost=26.07..26.08 rows=1 width=32) (actual time=0.008..0.008 rows=1 loops=4)
+              Buffers: shared hit=4
+              ->  Hash Right Anti Join  (cost=15.89..26.06 rows=3 width=8) (actual time=0.006..0.006 rows=0 loops=4)
+                    Hash Cond: (e.decision = i.id)
+                    Buffers: shared hit=4
+                    ->  Bitmap Heap Scan on risk_event e  (cost=4.18..14.34 rows=7 width=16) (never executed)
+                          Recheck Cond: (action = ANY ('{RELEASE,CONSUME,EXPIRE}'::text[]))
+                          ->  Bitmap Index Scan on resolve_once  (cost=0.00..4.18 rows=7 width=0) (never executed)
+                    ->  Hash  (cost=11.67..11.67 rows=3 width=24) (actual time=0.004..0.004 rows=0 loops=4)
+                          Buckets: 1024  Batches: 1  Memory Usage: 8kB
+                          Buffers: shared hit=4
+                          ->  Index Scan using hold_lookup on instruction i  (cost=0.13..11.67 rows=3 width=24) (actual time=0.003..0.003 rows=0 loops=4)
+                                Index Cond: ((source = w.id) AND (expires > statement_timestamp()))
+                                Buffers: shared hit=4
+  ->  Hash  (cost=15.20..15.20 rows=520 width=32) (actual time=0.013..0.014 rows=4 loops=1)
+        Buckets: 1024  Batches: 1  Memory Usage: 9kB
+        Buffers: shared hit=1
+        ->  Seq Scan on ledger_account a_1  (cost=0.00..15.20 rows=520 width=32) (actual time=0.008..0.009 rows=8 loops=1)
+              Buffers: shared hit=1
+  SubPlan 1
+    ->  Aggregate  (cost=105.46..105.47 rows=1 width=32) (actual time=0.248..0.248 rows=1 loops=4)
+          Buffers: shared hit=156
+          ->  Bitmap Heap Scan on posting p  (cost=31.16..103.24 rows=887 width=8) (actual time=0.081..0.179 rows=1256 loops=4)
+                Recheck Cond: (account_id = a_1.id)
+                Heap Blocks: exact=124
+                Buffers: shared hit=156
+                ->  Bitmap Index Scan on posting_account  (cost=0.00..30.93 rows=887 width=0) (actual time=0.076..0.076 rows=1256 loops=4)
+                      Index Cond: (account_id = a_1.id)
+                      Buffers: shared hit=32
+Settings: jit = 'off'
+Planning Time: 0.524 ms
+Execution Time: 1.190 ms

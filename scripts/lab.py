@@ -1060,6 +1060,9 @@ def benchmark(c):
             plan=c.execute("explain(analyze,buffers,settings) "+sql).fetchall()
             (out/(label+jit+".txt")).write_text("\n".join(row[0].rstrip() for row in plan)+"\n")
     c.execute("reset jit")
+    if os.getenv("PROFILE_RULES"):
+        from rules6 import profile
+        profile(c,out)
     def assess_reject(conn):
         assert post(conn, b, None, dest, 9000000, cur="EUR") is None
 

@@ -1,0 +1,13 @@
+HashAggregate  (cost=154.10..194.00 rows=2647 width=116) (actual time=1.999..2.000 rows=0 loops=1)
+  Group Key: journal_id, currency
+  Filter: (sum(signed_minor) <> '0'::numeric)
+  Batches: 1  Memory Usage: 625kB
+  Rows Removed by Filter: 2516
+  Buffers: shared hit=61
+  ->  Seq Scan on posting  (cost=0.00..114.20 rows=5320 width=28) (actual time=0.005..0.496 rows=5032 loops=1)
+        Buffers: shared hit=61
+Settings: jit = 'off'
+Planning:
+  Buffers: shared hit=3
+Planning Time: 0.095 ms
+Execution Time: 2.132 ms

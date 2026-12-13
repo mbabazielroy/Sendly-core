@@ -1,0 +1,13 @@
+Aggregate  (cost=19.56..19.57 rows=1 width=32) (actual time=0.031..0.032 rows=1 loops=1)
+  Buffers: local hit=4
+  ->  Bitmap Heap Scan on legs  (cost=5.05..19.30 rows=100 width=8) (actual time=0.015..0.022 rows=100 loops=1)
+        Recheck Cond: (account = 0)
+        Heap Blocks: exact=2
+        Buffers: local hit=4
+        ->  Bitmap Index Scan on legs_account_idx  (cost=0.00..5.03 rows=100 width=0) (actual time=0.010..0.010 rows=100 loops=1)
+              Index Cond: (account = 0)
+              Buffers: local hit=2
+Planning:
+  Buffers: shared hit=9, local hit=1
+Planning Time: 0.167 ms
+Execution Time: 0.052 ms

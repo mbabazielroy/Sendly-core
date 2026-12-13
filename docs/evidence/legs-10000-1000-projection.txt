@@ -1,0 +1,6 @@
+Seq Scan on rollup  (cost=0.00..4.53 rows=1 width=5) (actual time=0.010..0.014 rows=1 loops=1)
+  Filter: (account = 0)
+  Rows Removed by Filter: 201
+  Buffers: local hit=2
+Planning Time: 0.058 ms
+Execution Time: 0.018 ms

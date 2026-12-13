@@ -1,0 +1,21 @@
+Subquery Scan on totals  (cost=216.48..222.47 rows=199 width=160) (actual time=1.782..1.784 rows=0 loops=1)
+  Buffers: shared hit=62
+  ->  HashAggregate  (cost=216.48..220.48 rows=199 width=96) (actual time=1.782..1.783 rows=0 loops=1)
+        Group Key: a.currency
+        Filter: (sum(p.signed_minor) FILTER (WHERE (a.platform_code = 'SIM_RESERVE'::text)) IS DISTINCT FROM (- sum(p.signed_minor) FILTER (WHERE (a.classification = 'LIABILITY'::text))))
+        Batches: 1  Memory Usage: 40kB
+        Rows Removed by Filter: 2
+        Buffers: shared hit=62
+        ->  Hash Join  (cost=21.70..149.98 rows=5320 width=104) (actual time=0.027..1.104 rows=5032 loops=1)
+              Hash Cond: (p.account_id = a.id)
+              Buffers: shared hit=62
+              ->  Seq Scan on posting p  (cost=0.00..114.20 rows=5320 width=24) (actual time=0.004..0.262 rows=5032 loops=1)
+                    Buffers: shared hit=61
+              ->  Hash  (cost=15.20..15.20 rows=520 width=112) (actual time=0.010..0.011 rows=8 loops=1)
+                    Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                    Buffers: shared hit=1
+                    ->  Seq Scan on ledger_account a  (cost=0.00..15.20 rows=520 width=112) (actual time=0.004..0.005 rows=8 loops=1)
+                          Buffers: shared hit=1
+Settings: jit = 'off'
+Planning Time: 0.123 ms
+Execution Time: 1.836 ms

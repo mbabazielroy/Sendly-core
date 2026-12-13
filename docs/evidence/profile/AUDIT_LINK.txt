@@ -1,0 +1,17 @@
+Seq Scan on journal j  (cost=0.00..41963.75 rows=2514 width=116) (actual time=8.078..8.080 rows=0 loops=1)
+  Filter: (((SubPlan 1) <> 1) OR (NOT (ANY ((id = (hashed SubPlan 3).col1) AND (request_id = (hashed SubPlan 3).col2) AND (actor = (hashed SubPlan 3).col3) AND (category = (hashed SubPlan 3).col4)))))
+  Rows Removed by Filter: 2516
+  Buffers: shared hit=7637
+  SubPlan 1
+    ->  Aggregate  (cost=8.30..8.31 rows=1 width=8) (actual time=0.002..0.002 rows=1 loops=2516)
+          Buffers: shared hit=7548
+          ->  Index Scan using event_target on security_event e  (cost=0.28..8.30 rows=1 width=0) (actual time=0.001..0.002 rows=1 loops=2516)
+                Index Cond: (target = j.id)
+                Filter: (action = ANY ('{FUND,TRANSFER,REVERSAL}'::text[]))
+                Buffers: shared hit=7548
+  SubPlan 3
+    ->  Seq Scan on security_event e_1  (cost=0.00..61.47 rows=2547 width=56) (actual time=0.003..0.226 rows=2516 loops=1)
+          Buffers: shared hit=36
+Settings: jit = 'off'
+Planning Time: 0.125 ms
+Execution Time: 8.186 ms
