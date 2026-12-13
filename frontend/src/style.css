@@ -588,3 +588,26 @@ nav {
     padding: 16px;
   }
 }
+.availability,
+.instructions {
+  padding: 14px;
+  background: #f1f5ff;
+  color: #263767;
+  border-radius: 12px;
+  font-size: 14px;
+}
+.instructions {
+  margin-top: 18px;
+  overflow-wrap: anywhere;
+}
+.review code,
+.instructions code {
+  display: block;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  font-size: 13px;
+}
+.review .row {
+  gap: 10px;
+  flex-wrap: wrap;
+}

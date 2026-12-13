@@ -1,3 +1,4 @@
+import { Instructions } from "./Risk"
 import { Operations } from "./Operations"
 import { Activity } from "./Activity"
 import { useEffect, useRef, useState, type FormEvent } from "react"
@@ -313,6 +314,21 @@ function App() {
                       )}{" "}
                       <small>{w.currency}</small>
                     </div>
+                    <small>Posted balance · simulated</small>
+                    <p className="availability">
+                      Available{" "}
+                      <strong>
+                        {formatAmount(
+                          BigInt(w.availableMinor),
+                          currencies.find((c) => c.code === w.currency)!.minorDigits,
+                        )}
+                      </strong>{" "}
+                      · Held{" "}
+                      {formatAmount(
+                        BigInt(w.reservedMinor),
+                        currencies.find((c) => c.code === w.currency)!.minorDigits,
+                      )}
+                    </p>
                     <details>
                       <summary>Wallet ID</summary>
                       <code>{w.id}</code>
@@ -320,6 +336,7 @@ function App() {
                   </article>
                 ))}
               </div>
+              <Instructions key={JSON.stringify(wallets)} />
               <Activity
                 member={user}
                 currencies={currencies}

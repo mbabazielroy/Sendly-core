@@ -1,3 +1,4 @@
+import { Review } from "./Risk"
 import { useEffect, useState, type FormEvent } from "react"
 import { api, ApiError, type Member } from "./api"
 import { RefreshCw, ShieldCheck } from "lucide-react"
@@ -134,7 +135,7 @@ export function Operations({ member, expire }: { member: Member; expire: () => v
             </div>
           </article>
           <div className="tools">
-            {["Cases", "Reconciliation", "Limits & safety"].map((v) => (
+            {["Cases", "Risk", "Approvals", "Reconciliation", "Limits & safety"].map((v) => (
               <button
                 key={v}
                 aria-pressed={tab === v}
@@ -155,6 +156,8 @@ export function Operations({ member, expire }: { member: Member; expire: () => v
       {message && <p role="status">{message}</p>}
       {data && (
         <fieldset disabled={busy}>
+          {tab === "Risk" && <Review member={member.id} />}
+          {tab === "Approvals" && <Review member={member.id} policy />}
           {tab === "Cases" && (
             <>
               <details>
@@ -233,6 +236,14 @@ export function Operations({ member, expire }: { member: Member; expire: () => v
                             </button>
                           </>
                         )}
+                        {["UNDER_REVIEW", "APPROVED", "BLOCKED"].includes(c.state) && (
+                          <>
+                            <button value="REASSIGN">Return to queue</button>
+                            {[c.checker, c.maker].includes(member.id) && (
+                              <button value="WITHDRAW">Withdraw</button>
+                            )}
+                          </>
+                        )}
                         {c.state === "EXECUTED" && <button value="CLOSE">Close case</button>}
                       </div>
                     </form>
@@ -309,7 +320,7 @@ export function Operations({ member, expire }: { member: Member; expire: () => v
                   </label>
                   {note}
                   <small>Run a clean check before restoring operations.</small>
-                  <button>Change mode</button>
+                  <button>Request mode change</button>
                 </form>
               </article>
               <h2>Gross issuance</h2>
@@ -334,7 +345,7 @@ export function Operations({ member, expire }: { member: Member; expire: () => v
                         </label>
                       ))}
                       {note}
-                      <button>Save new policy</button>
+                      <button>Propose policy</button>
                     </form>
                   </details>
                 </article>

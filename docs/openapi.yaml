@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Sendly Core simulation API
-  version: 0.4.0
+  version: 0.5.0
   description: |
     Same-origin browser API. Use a cookie jar. Before each mutation obtain a token from GET /auth/csrf
     with the same session and send it as X-CSRF-TOKEN. Login replaces the session.
@@ -11,6 +11,9 @@ info:
     For posting generate one UUID Idempotency-Key per intent. Retry the identical body and key after
     a connection failure or HTTP 503. A successful replay returns the original receipt. Changed
     fields with a committed key return 409. Retention is permanent. Request size limit 8192 bytes.
+    A 409 RISK_REVIEW records a pending instruction. Transfers reserve available funds.
+    A 409 RISK_REJECTED signals decline or terminal closure without posting. Inspect GET /instructions.
+    Admin funding requires ISSUE. Case changes and execution require RECOVERY.
     New financial routes require sendly.ledger.enabled=true.
 servers:
   - url: /api/v1
@@ -285,7 +288,7 @@ paths:
               required: [reference, action, note]
               properties:
                 reference: {type: string, format: uuid}
-                action: {type: string, enum: [OPEN, REVIEW, APPROVE, REJECT, NOTE, CLOSE]}
+                action: {type: string, enum: [OPEN, REVIEW, APPROVE, REJECT, NOTE, CLOSE, WITHDRAW, REASSIGN]}
                 reason: {type: string, enum: [DUPLICATE, WRONG_RECIPIENT, ISSUANCE_ERROR, OTHER]}
                 note: {type: string, minLength: 1, maxLength: 500}
       responses:
@@ -303,7 +306,7 @@ paths:
         default: {$ref: '#/components/responses/Error'}
   /admin/operations/policy:
     post:
-      summary: ADMIN only. Append gross minor-unit ceilings
+      summary: CONTROL scope. Request a new gross limit version for independent approval
       security: [{session: [], csrf: []}]
       requestBody:
         required: true
@@ -320,11 +323,11 @@ paths:
                 customer: {type: string, pattern: '^[1-9][0-9]{0,17}$'}
                 note: {type: string, minLength: 1, maxLength: 500}
       responses:
-        '200': {description: Result, content: {application/json: {schema: {type: integer, format: int64}}}}
+        '200': {description: Result, content: {application/json: {schema: {type: string, format: uuid}}}}
         default: {$ref: '#/components/responses/Error'}
   /admin/operations/mode:
     post:
-      summary: ADMIN only. Change safety mode or INVESTIGATE with finding ID
+      summary: CONTROL scope. Restrict immediately, propose restoration or INVESTIGATE with finding ID
       security: [{session: [], csrf: []}]
       requestBody:
         required: true
@@ -346,6 +349,66 @@ paths:
       security: [{session: [], csrf: []}]
       responses:
         '200': {description: Result, content: {application/json: {schema: {type: string, format: uuid}}}}
+        default: {$ref: '#/components/responses/Error'}
+  /instructions:
+    get:
+      summary: Last 50 instructions of authenticated actor, including review deadlines
+      responses:
+        '200': {description: Own instructions, content: {application/json: {schema: {type: array, items: {type: object}}}}}
+        default: {$ref: '#/components/responses/Error'}
+  /admin/operations/queue:
+    get:
+      summary: ADMIN with RISK scope. Recent queue records
+      responses:
+        '200':
+          description: Queue
+          content:
+            application/json:
+              schema: {type: object}
+        default: {$ref: '#/components/responses/Error'}
+    post:
+      summary: ADMIN with RISK scope. Record a decision against an existing reference
+      security: [{session: [], csrf: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reference, action, note]
+              properties:
+                reference: {type: string, format: uuid}
+                action: {type: string, enum: [CLAIM, NOTE, FALSE_POSITIVE, CONFIRMED, RELEASE, CONSUME]}
+                note: {type: string, minLength: 1, maxLength: 500}
+      responses:
+        '200': {description: Recorded}
+        default: {$ref: '#/components/responses/Error'}
+  /admin/operations/proposals:
+    get:
+      summary: ADMIN with CONTROL scope. Recent proposals records
+      responses:
+        '200':
+          description: Queue
+          content:
+            application/json:
+              schema: {type: array, items: {type: object}}
+        default: {$ref: '#/components/responses/Error'}
+    post:
+      summary: ADMIN with CONTROL scope. Record a decision against an existing reference
+      security: [{session: [], csrf: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reference, action, note]
+              properties:
+                reference: {type: string, format: uuid}
+                action: {type: string, enum: [APPROVE, WITHDRAW]}
+                note: {type: string, minLength: 1, maxLength: 500}
+      responses:
+        '204': {description: Recorded}
         default: {$ref: '#/components/responses/Error'}
 components:
   securitySchemes:
@@ -391,11 +454,13 @@ components:
     WalletStatus: {type: string, enum: [ACTIVE, SUSPENDED]}
     Wallet:
       type: object
-      required: [id, currency, status, balanceMinor]
+      required: [id, currency, status, balanceMinor, reservedMinor, availableMinor]
       properties:
         id: {type: string, format: uuid}
         currency: {$ref: '#/components/schemas/Code'}
         status: {$ref: '#/components/schemas/WalletStatus'}
+        reservedMinor: {type: string, pattern: '^(0|[1-9][0-9]*)$', readOnly: true}
+        availableMinor: {type: string, pattern: '^(0|[1-9][0-9]*)$', readOnly: true}
         balanceMinor: {type: string, pattern: '^(0|[1-9][0-9]*)$', readOnly: true}
   responses:
     Committed:

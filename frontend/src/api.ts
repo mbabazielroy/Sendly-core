@@ -1,8 +1,17 @@
 export type Member = { id: string; email: string; role: string }
-export type Wallet = { id: string; currency: string; balanceMinor: string; status: string }
+export type Wallet = {
+  id: string
+  currency: string
+  balanceMinor: string
+  reservedMinor: string
+  availableMinor: string
+  status: string
+}
 export type Currency = { code: string; minorDigits: number }
 
 const messages: Record<string, string> = {
+  RISK_REVIEW: "Pending independent review. No funds have been posted.",
+  RISK_REJECTED: "Instruction declined or closed. Check instruction status.",
   ISSUANCE_LIMIT: "Funding would exceed the current gross budget.",
   INVALID_TRANSITION: "This action is no longer available. Refresh operations.",
   RESTRICTED: "Financial controls prevent this change. Check the mode and latest reconciliation.",
