@@ -352,4 +352,18 @@ class AccessTest {
         http.perform(get(W + "/" + x).session(user))
                 .andExpect(jsonPath("$.balanceMinor").value("0"));
     }
+    @Test void operationsAndMetricsArePrivate() throws Exception {
+        register(email);
+        var user=login(email);
+        String ops=API+"/admin/operations";
+        http.perform(get(ops).session(user)).andExpect(status().isForbidden());
+        http.perform(get("/actuator/metrics").session(user)).andExpect(status().isForbidden());
+        send(user,post(ops+"/scan"),"{}").andExpect(status().isForbidden());
+        send(user,post(ops+"/cases"),"{}").andExpect(status().isForbidden());
+        db.update("update member set role='ADMIN' where email=?",email);
+        var admin=login(email);
+        http.perform(get("/actuator/metrics").session(admin)).andExpect(status().isOk());
+        http.perform(get(ops).session(admin)).andExpect(status().isOk());
+        http.perform(post(ops+"/scan").session(admin)).andExpect(status().isForbidden());
+    }
 }

@@ -36,3 +36,6 @@ BEGIN
  END;
 END $$;
 ROLLBACK;
+GRANT SELECT ON financial_gate,control_event,recovery_case,case_event,usage_report,issuance_policy,
+ reconciliation_run,finding,investigation TO sendly_app;
+GRANT EXECUTE ON FUNCTION begin_scan,finish_scan,case_step,execute_recovery,operational_control,set_budget TO sendly_app;

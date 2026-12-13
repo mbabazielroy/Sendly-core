@@ -444,4 +444,104 @@ from ledger_account where wallet_id in (?,?)
         assertThatThrownBy(() -> fund(x, 100, randomUUID())).hasMessage("FORBIDDEN");
         assertThat(balance(x)).isZero();
     }
+
+    @Autowired Operations ops;
+    @Autowired Reconciler scans;
+
+    UUID step(Actor person,UUID id,String action){
+        return ops.step(person,randomUUID(),new Operations.Step(id,action,"OTHER","Synthetic investigation"));
+    }
+    UUID approve(Actor checker,UUID id){
+        UUID ref=step(admin,id,"OPEN");
+        step(checker,ref,"REVIEW");
+        return step(checker,ref,"APPROVE");
+    }
+    UUID reverse(Actor checker,UUID ref,UUID key){
+        return ops.execute(checker,randomUUID(),ref,key).resolution();
+    }
+
+    @Test void fundingCompensationIsPermanentAndKeyed() throws Exception {
+        Actor checker=member("ADMIN");
+        UUID original=fund(x,125,randomUUID()), ref=approve(checker,original),key=randomUUID();
+        var results=race(4,i->reverse(checker,ref,key));
+        assertThat(new HashSet<>(results)).hasSize(1);
+        UUID id=UUID.fromString(results.getFirst());
+        assertThat(balance(x)).isZero();
+        assertThat(ledger.detail(a,id).original()).isEqualTo(original);
+        assertThat(ledger.detail(a,original).reversedBy()).isEqualTo(id);
+        assertThatThrownBy(()->step(admin,id,"OPEN")).hasMessage("INVALID_TRANSITION");
+        assertThatThrownBy(()->step(admin,original,"OPEN")).hasMessage("INVALID_TRANSITION");
+        UUID next=approve(checker,fund(x,25,randomUUID()));
+        assertThatThrownBy(()->reverse(checker,next,key)).hasMessage("KEY_CONFLICT");
+        step(admin,ref,"CLOSE");
+        assertThat(reverse(checker,ref,key)).isEqualTo(id);
+        assertThat(count("accounting_fault")).isZero();
+    }
+    @Test void blockedTransferSurvivesAndCannotExecuteTwice() throws Exception {
+        Actor checker=member("ADMIN");
+        fund(x,100,randomUUID());
+        UUID id=send(a,x,y,90,randomUUID()),ref=approve(checker,id);
+        send(b,y,x,50,randomUUID());
+        UUID key=randomUUID();
+        assertThat(reverse(checker,ref,key)).isNull();
+        assertThat(count("recovery_case where id=? and state='BLOCKED'",ref)).isOne();
+        assertThat(balance(y)).isEqualTo(40);
+        fund(y,50,randomUUID());
+        assertThat(reverse(checker,ref,key)).isNotNull();
+        assertThat(balance(x)).isEqualTo(150);
+        assertThat(balance(y)).isZero();
+        var other=approve(checker,send(a,x,y,20,randomUUID()));
+        var entries=race(4,i->reverse(checker,other,randomUUID()));
+        assertThat(Collections.frequency(entries,"INVALID_TRANSITION")).isEqualTo(3);
+        assertThat(balance(y)).isZero();
+        assertThat(count("accounting_fault")).isZero();
+    }
+    @Test void decisionsAreIndependentAndCurrent() throws Exception {
+        UUID id=fund(x,50,randomUUID());
+        Actor checker=member("ADMIN");
+        assertThatThrownBy(()->step(a,id,"OPEN")).hasMessage("FORBIDDEN");
+        assertThatThrownBy(()->step(admin,randomUUID(),"OPEN")).hasMessage("INVALID_TRANSITION");
+        UUID ref=step(admin,id,"OPEN");
+        assertThatThrownBy(()->step(admin,ref,"REVIEW")).hasMessage("FORBIDDEN");
+        assertThatThrownBy(()->step(checker,ref,"APPROVE")).hasMessage("INVALID_TRANSITION");
+        step(checker,ref,"REVIEW");
+        assertThatThrownBy(()->step(admin,ref,"APPROVE")).hasMessage("FORBIDDEN");
+        var results=race(3,i->step(checker,ref,"APPROVE"));
+        assertThat(Collections.frequency(results,"INVALID_TRANSITION")).isEqualTo(2);
+        db.update("update member set status='DISABLED',revision=revision+1 where id=?",checker.id());
+        assertThatThrownBy(()->reverse(checker,ref,randomUUID())).hasMessage("FORBIDDEN");
+        assertThat(balance(x)).isEqualTo(50);
+    }
+    @Test void reversalFailureDoesNotConsumeApproval(){
+        Actor checker=member("ADMIN");
+        var ref=approve(checker,fund(x,15,randomUUID()));
+        UUID key=randomUUID();
+        for(String table:List.of("posting","security_event","case_event")){
+            db.execute("create trigger forced_abort before insert on "+table+" for each row execute function reject_change()");
+            try{
+                assertThatThrownBy(()->reverse(checker,ref,key)).hasStackTraceContaining("Immutable ledger");
+                assertThat(count("journal where recovery=?",ref)).isZero();
+                assertThat(count("recovery_case where id=? and state='APPROVED' and execution_key is null",ref)).isOne();
+                assertThat(balance(x)).isEqualTo(15);
+            }finally{db.execute("drop trigger forced_abort on "+table);}
+        }
+        assertThat(reverse(checker,ref,key)).isNotNull();
+    }
+    @Test void modeAndScanCoordination(){
+        var id=fund(x,50,randomUUID());
+        var checker=member("ADMIN");
+        var ref=approve(checker,id);
+        ops.mode(admin,randomUUID(),new Operations.Control("READ_ONLY",null,"maintenance"));
+        try{
+            assertThatThrownBy(()->fund(y,10,randomUUID())).hasMessage("RESTRICTED");
+            assertThatThrownBy(()->reverse(checker,ref,randomUUID())).hasMessage("RESTRICTED");
+            assertThat(ledger.detail(a,id).amountMinor()).isEqualTo("50");
+            assertThatThrownBy(()->ops.mode(admin,randomUUID(),new Operations.Control("NORMAL",null,"early"))).hasMessage("RESTRICTED");
+            var scan=scans.scan(admin);
+            assertThat(count("reconciliation_run where id=? and status='CLEAN'",scan)).isOne();
+            ops.mode(admin,randomUUID(),new Operations.Control("NORMAL",null,"verified"));
+        } finally {
+            db.update("update financial_gate set mode='NORMAL'");
+        }
+    }
 }
