@@ -881,7 +881,7 @@ def kill_app(c, ref):
                 "select balance,reserved,available from spendable where id=%s", (src,)
             ).fetchone() == (89890, 110, 89780)
             assert scan(c) == 0
-            (root / "docs/api-timing.json").write_text(
+            (root / "docs/evidence/api-timing.json").write_text(
                 json.dumps(report, indent=2) + "\n"
             )
             print("API balance, reservation and reconciliation verified")

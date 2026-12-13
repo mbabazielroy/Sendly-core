@@ -86,27 +86,39 @@ class MockGateway:
 gateway = MockGateway()
 
 
-def lease(c,worker):
+def lease(c, worker, ms=5000):
     with c.transaction():
-        row=c.execute("""update outbox set attempts=attempts+1,owner_id=%s,
-         due=clock_timestamp()+interval '100 milliseconds'*power(2,attempts)
+        row = c.execute(
+            """update outbox set attempts=attempts+1,owner_id=%s,
+         due=clock_timestamp()+interval '1 millisecond'*%s*power(2,attempts)
          where id=(select id from outbox where status='READY' and due<=clock_timestamp()
-         order by due for update skip locked limit 1) returning id,attempts""",(worker,)).fetchone()
-        if row and row[1]>3:
-            c.execute("update outbox set status='FAILED' where id=%s",(row[0],))
-            c.execute("insert into incident values(%s,'RETRY_LIMIT')",(row[0],))
+         order by due for update skip locked limit 1) returning id,attempts""",
+            (worker, ms),
+        ).fetchone()
+        if row and row[1] > 3:
+            c.execute("update outbox set status='FAILED' where id=%s", (row[0],))
+            c.execute("insert into incident values(%s,'RETRY_LIMIT')", (row[0],))
             return None
         return row
 
-def acknowledge(c,worker,key,token):
-    return c.execute("""update outbox set status='DONE' where id=%s and attempts=%s and owner_id=%s
-        and status='READY' and due>clock_timestamp()""",(key,token,worker)).rowcount==1
 
-def dispatch(c,fault=None,worker=None):
-    worker=worker or uuid4()
-    row=lease(c,worker)
-    if not row:return None
-    key,n=row
+def acknowledge(c, worker, key, token):
+    return (
+        c.execute(
+            """update outbox set status='DONE' where id=%s and attempts=%s and owner_id=%s
+        and status='READY' and due>clock_timestamp()""",
+            (key, token, worker),
+        ).rowcount
+        == 1
+    )
+
+
+def dispatch(c, fault=None, worker=None):
+    worker = worker or uuid4()
+    row = lease(c, worker, 100 if fault else 5000)
+    if not row:
+        return None
+    key, n = row
     if fault == "timeout":
         return None
     amount, cur = c.execute(
@@ -118,7 +130,8 @@ def dispatch(c,fault=None,worker=None):
         time.sleep(60)
     if fault == "lost":
         return None
-    if not acknowledge(c,worker,key,n):return None
+    if not acknowledge(c, worker, key, n):
+        return None
     return key, result
 
 
@@ -362,33 +375,59 @@ def run(c):
         "PASS timeout exhaustion, failure, cancellation, pending statements and controlled gap redrive"
     )
     # Exhaustion and success are fenced by the current row owner and lease.
-    stale,new=uuid4(),uuid4()
-    pending=initiate(c,uuid4(),19,'EUR')
-    _,old=lease(c,stale)
-    time.sleep(.13)
-    assert not acknowledge(c,stale,pending,old)
-    _,now=lease(c,new)
-    assert now>old and not acknowledge(c,stale,pending,old)
-    assert not acknowledge(c,stale,pending,now)
-    accepted=gateway.submit(c,pending,19,'EUR')
-    assert gateway.submit(c,pending,19,'EUR')==accepted
-    assert acknowledge(c,new,pending,now)
-    for _ in range(100):initiate(c,uuid4(),17,'USD')
+    stale, new = uuid4(), uuid4()
+    pending = initiate(c, uuid4(), 19, "EUR")
+    _, old = lease(c, stale, 100)
+    time.sleep(0.13)
+    assert not acknowledge(c, stale, pending, old)
+    _, now = lease(c, new)
+    assert now > old and not acknowledge(c, stale, pending, old)
+    assert not acknowledge(c, stale, pending, now)
+    accepted = gateway.submit(c, pending, 19, "EUR")
+    assert gateway.submit(c, pending, 19, "EUR") == accepted
+    assert acknowledge(c, new, pending, now)
+    for _ in range(100):
+        initiate(c, uuid4(), 17, "USD")
+
     def worker(conn):
-        ident=uuid4()
-        return [dispatch(conn,worker=ident)[0] for _ in range(25)]
-    started=time.perf_counter()
-    batches=lab.race(worker,worker,worker,worker)
-    elapsed=time.perf_counter()-started
-    assert len(set(sum(batches,[])))==100
-    assert lab.query(c,"select count(distinct owner_id) from outbox join intent using(id) where amount=17 and status='DONE'")==4
-    assert lab.query(c,"select count(*) from provider where amount=17")==100
-    for invalid in [(uuid4(),paid),(k,(paid[0],1,*paid[2:])),(k,(paid[0],paid[1],"EUR",*paid[3:]))]:
-        receive(c,*envelope(*invalid))
-        assert process(c)=="FAILED"
-    assert lab.query(c,"select count(*) from statement where reference=%s",paid[0])==1
-    print("PASS stale owner, expired lease, wrong token, amount, reference and currency")
-    print(json.dumps(dict(clients=4,completed=100,seconds=elapsed,dispatch_per_second=100/elapsed)))
+        ident = uuid4()
+        return [dispatch(conn, worker=ident)[0] for _ in range(25)]
+
+    started = time.perf_counter()
+    batches = lab.race(worker, worker, worker, worker)
+    elapsed = time.perf_counter() - started
+    assert len(set(sum(batches, []))) == 100
+    assert (
+        lab.query(
+            c,
+            "select count(distinct owner_id) from outbox join intent using(id) where amount=17 and status='DONE'",
+        )
+        == 4
+    )
+    assert lab.query(c, "select count(*) from provider where amount=17") == 100
+    for invalid in [
+        (uuid4(), paid),
+        (k, (paid[0], 1, *paid[2:])),
+        (k, (paid[0], paid[1], "EUR", *paid[3:])),
+    ]:
+        receive(c, *envelope(*invalid))
+        assert process(c) == "FAILED"
+    assert (
+        lab.query(c, "select count(*) from statement where reference=%s", paid[0]) == 1
+    )
+    print(
+        "PASS stale owner, expired lease, wrong token, amount, reference and currency"
+    )
+    print(
+        json.dumps(
+            dict(
+                clients=4,
+                completed=100,
+                seconds=elapsed,
+                dispatch_per_second=100 / elapsed,
+            )
+        )
+    )
     if "--measure" in sys.argv:
         (lab.root / "docs/evidence/provider-timing.json").write_text(
             json.dumps(report, indent=2) + "\n"

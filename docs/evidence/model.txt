@@ -1,0 +1,18 @@
+V4 audit passed: concurrent funding/spend, duplicate vs suspension, stale revision, direct role and 30,000,000 gross issuance
+preserved 6 journals
+blocked OK
+revocation while waiting, invalid references, competing reviewers and terminal rejection passed
+gross, UTC daily, wallet and issuer contention and non-refundable usage passed
+reversal vs spending, suspension, disabled maker passed
+restriction serialized with posting
+reference model 42 passed
+reference model 780301 passed
+reference model 20261213 passed
+competing holds, policy change, posting rollback, consume/release and expiry passed
+recovery execution vs withdrawal, reassignment and scope revocation passed
+policy maker denial and concurrent decision passed
+reservation model 50071 passed 100 steps
+R01-R10, serialized velocity, scope, revoked participant, false positive and gate regression passed
+real deadlock 40P01, terminated backend, statement timeout 57014 passed
+clean after experiments
+isolated duplicate audit identified, automatic READ_ONLY, fixture rolled back

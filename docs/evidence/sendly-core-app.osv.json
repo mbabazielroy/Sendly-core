@@ -1,0 +1,26 @@
+[
+ {
+  "source": {
+   "path": "/app/app.jar",
+   "type": "artifact"
+  },
+  "count": 65,
+  "matches": {}
+ },
+ {
+  "source": {
+   "path": "/lib/apk/db/installed",
+   "type": "os"
+  },
+  "count": 73,
+  "matches": {}
+ },
+ {
+  "source": {
+   "path": "/opt/java/openjdk/lib/jrt-fs.jar",
+   "type": "artifact"
+  },
+  "count": 1,
+  "matches": {}
+ }
+]
