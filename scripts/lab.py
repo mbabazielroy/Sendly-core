@@ -207,7 +207,7 @@ def phase4(c):
     print("blocked OK")
     if "benchmark" in sys.argv:
         return benchmark(c)
-    if "kill" in sys.argv:
+    if "kill" in sys.argv or "api" in sys.argv:
         return kill_app(c, ref)
     reject("P4002", lambda: step(c, maker, uid(), "OPEN"))
     reject("P3002", lambda: step(c, u, original, "OPEN"))
@@ -830,6 +830,62 @@ def kill_app(c, ref):
             (creds["email"],),
         )
         assert submit("auth/login", creds) == 204
+        if "api" in sys.argv:
+            customer = query(c, "select id from member where email=%s", creds["email"])
+            src = wallet(c, customer)
+            assert (
+                submit(
+                    "admin/funding",
+                    dict(destination=str(src), currency="USD", amountMinor="90000"),
+                )
+                == 200
+            )
+            data = dict(
+                source=str(src), destination=str(y), currency="USD", amountMinor="1"
+            )
+
+            def transfer():
+                assert submit("transfers", data) == 200
+
+            def hold():
+                try:
+                    submit("transfers", data)
+                except urllib.error.HTTPError as e:
+                    assert e.code == 409 and json.load(e)["code"] == "RISK_REVIEW"
+                else:
+                    raise AssertionError("review required")
+
+            def measure(fn):
+                for _ in range(10):
+                    fn()
+                samples = []
+                for _ in range(100):
+                    start = time.perf_counter_ns()
+                    fn()
+                    samples.append((time.perf_counter_ns() - start) / 1e6)
+                return dict(
+                    samples_ms=samples,
+                    median=statistics.median(samples),
+                    p95=sorted(samples)[94],
+                    p99=sorted(samples)[98],
+                    seconds=sum(samples) / 1000,
+                    errors=0,
+                )
+
+            report = {"transfer": measure(transfer)}
+            c.execute(
+                "insert into risk_policy(review_minor,reject_minor,velocity,lifetime) values(1,9000000,10,'15 minutes')"
+            )
+            report["hold"] = measure(hold)
+            assert c.execute(
+                "select balance,reserved,available from spendable where id=%s", (src,)
+            ).fetchone() == (89890, 110, 89780)
+            assert scan(c) == 0
+            (root / "docs/api-timing.json").write_text(
+                json.dumps(report, indent=2) + "\n"
+            )
+            print("API balance, reservation and reconciliation verified")
+            return
         c.execute("""create function hold_write() returns trigger language plpgsql as $$
           begin perform pg_advisory_xact_lock(733102); return new; end $$""")
         c.execute(
