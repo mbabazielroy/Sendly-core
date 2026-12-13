@@ -46,7 +46,7 @@
 42. No. V5 rechecks actual available funds at execution because spending can intervene.
 43. case_step compares authenticated IDs and the table constrains maker and checker to differ.
 44. The case row lock serializes REVIEW. The second sees UNDER_REVIEW and fails.
-45. Captured member revisions become stale. check_operator rejects stale authority. Reassignment remains future work.
+45. Captured member revisions become stale. check_operator rejects stale authority. Check the current case assignment before retrying.
 46. The checker, REVERSAL operation, UUID key and immutable case binding. A reused key on another case conflicts.
 47. Row locking, the stored execution key, terminal state and unique original constrain effects.
 48. V8 spendable tracks a temporary restriction on existing ownership. There is no transfer at review time.
@@ -58,7 +58,7 @@
 54. V8 derives expiry during reads. An expired hold stops reducing availability even if no worker runs.
 55. It debits the original destination. compensate compares the required amount with spendable and records a blocked case when necessary.
 56. The final controlled procedure checks current status and original revision. Release remains possible.
-57. An outstanding decision tied to an older version cannot authorize a new posting.
+57. An outstanding decision tied to a superseded applicable version cannot authorize a new posting.
 58. Velocity spans several wallets. The actor lock orders new decisions across that actor's accounts.
 59. It can add waiting. Permanent equality and uniqueness use full database fields.
 60. V8 compares stored source, destination, currency and amount for the authenticated actor, kind and key.

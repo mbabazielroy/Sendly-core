@@ -54,3 +54,7 @@ The application role cannot execute internal posting, compensation or unilateral
 ## Phase 6
 
 Use UID 70 only for the pinned Alpine database image. Validate volume permissions before switching images. Do not restore root startup for convenience. Keep the lab router loopback-only. Treat JFR files and database dumps as sensitive. The normal request credential is trusted for actor identity. See [advisory evidence](docs/audit6.md).
+
+## Phase 7
+
+The private candidate uses distinct database and app credentials. SQL policy operators are opt-in. Member revision cannot rewind, but a stolen service login can change credentials and access trusted actor operations. The scheduler shares this trust boundary. Restrict the service to a trusted local machine. Do not expose Actuator, the demo or administrative tools publicly. Follow [rotation and response steps](docs/runbook7.md).

@@ -63,3 +63,7 @@ Use READ COMMITTED, ordered row locks and a fresh statement after waiting. Keep 
 ## Phase 6
 
 Accept function-local JIT control based on paired plans. Reject additional covering index for now. Keep availability ledger-derived, route sessions locally in the test and fence acknowledgements with owner and attempt. Defer distributed stores until measured. See [trade-offs](phase6.md).
+
+## Phase 7
+
+Keep direct admission, PostgreSQL and node-local sessions. Use distinct SQL logins for threshold control and keep global policies backward compatible. Remove the unused startup helper from the active filesystem. Provide a provider-free Terraform design only. See [audit](audit7.md).

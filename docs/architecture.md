@@ -23,3 +23,7 @@ See [accounting](accounting.md), [locking and retries](transactions.md), [securi
 ## Phase 6
 
 [Distributed lab and boundaries](phase6.md). Two application processes use one PostgreSQL writer. Local route affinity does not replicate sessions. Fencing, provider and projection tests run in disposable databases.
+
+## Phase 7
+
+The private overlay isolates the database on an internal network and publishes only the loopback port. Separate SQL threshold operators approve currency versions. See [architecture](phase7.md).

@@ -1,6 +1,48 @@
 # Sendly Core
 
-A simulation-only wallet platform built with Java 21, Spring Boot 4.1.3, Spring Security, PostgreSQL 17, React and TypeScript. Register a synthetic account, create wallets in EUR, JPY, KWD and USD, and change your password. Wallets start empty. Administrators can simulate funding and owners can transfer between active wallets in the same currency. All balances come from committed double-entry postings. No payment integration or real funds.
+**A simulation-only wallet ledger exploring duplicate requests, concurrent spending and financial recovery.** Java 21 · Spring Boot · Spring Security · PostgreSQL 17 · React · TypeScript · Docker · GitHub Actions.
+
+When a transfer commits but its response is lost, retrying should produce the same receipt. Sendly models that problem with exact integer minor units, permanent idempotency, double-entry postings, reversible journals and explicit holds. It supports synthetic accounts and EUR, JPY, KWD and USD wallets. No payment rails, real money or commercial use are represented.
+
+[Engineering report](docs/phase7.md) · [Independent review](docs/audit7.md) · [OpenAPI](docs/openapi.yaml) · [Runbook](docs/runbook7.md) · [Study programme](docs/study7.md) · [Release notes](CHANGELOG.md)
+
+![Synthetic wallet dashboard](docs/verification7/wallets.png)
+
+## Try the local candidate
+
+Install JDK 21, Maven 3.9, Node 24, npm, Docker Compose 2.24.4+, OpenSSL and a POSIX shell. From the repository root run the following command.
+
+```sh
+scripts/demo.sh up
+```
+
+Open http://127.0.0.1:8180 on your own computer. Register only synthetic users. Stop with `scripts/demo.sh down`. A separate volume persists. Keep .demo.env private. Operator provisioning is explicit and described in the [runbook](docs/runbook7.md). Never expose the sandbox publicly.
+
+```mermaid
+flowchart LR
+  UI[React dashboard] --> S[Spring Security]
+  S --> A[Authorized operations]
+  A --> R[Risk and reservations]
+  R --> L[(PostgreSQL ledger)]
+  A --> C[Dual-control recovery]
+  C --> L
+  L --> D[Full reconciliation]
+  D --> G[Financial gate]
+  G --> R
+```
+
+## Evidence and boundaries
+
+- The candidate passed 37 Java tests, six frontend tests and four Chromium workflows. Independent models, direct-role checks and process failure probes are reported separately.
+- Two JVMs recovered one receipt for a duplicate instruction. Sessions remain local and a failed node may require login again.
+- A fresh 2,516-journal comparison measured 151.83 ms versus 24.69 ms median full scan time. The hot-pair throughput target remained unmet. [Raw benchmark evidence](docs/evidence/release9/) and [larger query probes](docs/verification7/).
+- ML is an offline synthetic experiment. Provider dispatch has no wallet effects. Projections, integrated settlement, FX execution and public hosting are outside the enabled path.
+- Trusted service credentials still carry substantial authority. The local environment is unsuitable for real customer activity. See [security](SECURITY.md).
+- Codex assisted with architecture, code, tests and documentation. This portfolio makes no claim of independent authorship or production operation. No open-source license has been selected.
+
+![Benchmark comparison](docs/verification7/comparison.png)
+
+## Developer reference and earlier phases
 
 ## Phase 6 · Performance and recovery
 

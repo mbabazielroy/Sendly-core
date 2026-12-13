@@ -61,3 +61,7 @@ See the [ER diagram](phase5.md). V7 adds scopes, proposal, proposal_result, reco
 ## Phase 6
 
 V9 replaces assigned_once with claim_revision on (decision,actor,revision) for CLAIM. risk_event → latest claim → active_investigator joins current member authority → risk_status. review_risk locks the prior claimant with the participant set. finish_scan has local jit=off. No balance column added. The candidate table is confined to the lab.
+
+## Phase 7
+
+V10 extends risk_policy with nullable applies_to and adds policy_operator, threshold_request and threshold_decision. The membership trigger enforces monotonic revisions. No journal rewrite. See [entity relationships](phase7.md).
