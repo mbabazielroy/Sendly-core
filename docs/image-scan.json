@@ -1,0 +1,33 @@
+{
+  "before": {
+    "entries": 139,
+    "advisories": [
+      "ALPINE-CVE-2026-107493",
+      "ALPINE-CVE-2026-107494",
+      "ALPINE-CVE-2026-119371",
+      "ALPINE-CVE-2026-119372",
+      "ALPINE-CVE-2026-119373",
+      "ALPINE-CVE-2026-119374",
+      "ALPINE-CVE-2026-119375",
+      "ALPINE-CVE-2026-119376",
+      "ALPINE-CVE-2026-119377",
+      "ALPINE-CVE-2026-119378",
+      "ALPINE-CVE-2026-119379",
+      "ALPINE-CVE-2026-119591",
+      "ALPINE-CVE-2026-120666",
+      "ALPINE-CVE-2026-121482",
+      "ALPINE-CVE-2026-124317",
+      "ALPINE-CVE-2026-124709",
+      "ALPINE-CVE-2026-128241",
+      "ALPINE-CVE-2026-134703",
+      "ALPINE-CVE-2026-140044",
+      "ALPINE-CVE-2026-4738",
+      "ALPINE-CVE-2026-84785",
+      "ALPINE-CVE-2026-84786"
+    ]
+  },
+  "after": {
+    "entries": 139,
+    "advisories": []
+  }
+}
