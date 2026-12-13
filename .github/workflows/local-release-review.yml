@@ -65,7 +65,7 @@ jobs:
           set +a
           docker compose up -d --wait db
           sh scripts/test-db.sh
-          mvn -C -B -f backend/pom.xml clean verify com.github.spotbugs:spotbugs-maven-plugin:4.9.8.1:check
+          mvn -C -s .github/maven-settings.xml -B -f backend/pom.xml clean verify com.github.spotbugs:spotbugs-maven-plugin:4.9.8.1:check
           (cd frontend && npm ci && npm audit && npm test && npm run build)
           sh scripts/provision.sh
           docker compose up -d --build app

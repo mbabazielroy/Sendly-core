@@ -13,7 +13,7 @@ set -a
 set +a
 docker compose up -d --wait db
 sh scripts/test-db.sh
-mvn -C -B -f backend/pom.xml clean verify com.github.spotbugs:spotbugs-maven-plugin:4.9.8.1:check
+mvn -C -s .github/maven-settings.xml -B -f backend/pom.xml clean verify com.github.spotbugs:spotbugs-maven-plugin:4.9.8.1:check
 (cd frontend && npm ci && npm audit && npm test && npm run build)
 sh scripts/provision.sh
 docker compose up -d --build app
@@ -21,7 +21,7 @@ sh scripts/smoke.sh
 (cd frontend && npx playwright install chromium && npm run e2e)
 ```
 
-Visit http://127.0.0.1:8080. Use a synthetic email such as tester@example.test and a unique test password. Stop with `docker compose down`. The database volume persists. Repeat builds after changes. If Central rate-limits requests, add `-s .github/maven-settings.xml` to Maven. See [mirror review](audit.md).
+Visit http://127.0.0.1:8080. Use a synthetic email such as tester@example.test and a unique test password. Stop with `docker compose down`. The database volume persists. Repeat builds after changes. The commands use the repository’s documented Central mirror because the direct endpoint returned HTTP 429 on a fresh runner. See [mirror review](audit.md).
 
 The test profile uses sendly_test. The migration command uses sendly and exits. The application uses sendly_app with APP_PASSWORD passed as its database password. No migration credential goes into the app container. V2 rejects legacy wallets without owners. Resolve any such rows explicitly before upgrading. Never invent owners to satisfy the FK.
 
