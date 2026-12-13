@@ -3,6 +3,10 @@ export type Wallet = { id: string; currency: string; balanceMinor: string; statu
 export type Currency = { code: string; minorDigits: number }
 
 const messages: Record<string, string> = {
+  ISSUANCE_LIMIT: "Funding would exceed the current gross budget.",
+  INVALID_TRANSITION: "This action is no longer available. Refresh operations.",
+  RESTRICTED: "Financial controls prevent this change. Check the mode and latest reconciliation.",
+  SCAN_BUSY: "A reconciliation is already running.",
   INSUFFICIENT_FUNDS: "Insufficient funds. Choose a smaller amount.",
   WALLET_UNAVAILABLE: "Wallet unavailable. Check the recipient and wallet status.",
   INVALID_OPERATION: "Check the amount, currency and wallet status.",

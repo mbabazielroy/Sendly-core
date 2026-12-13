@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Sendly Core simulation API
-  version: 0.2.0
+  version: 0.4.0
   description: |
     Same-origin browser API. Use a cookie jar. Before each mutation obtain a token from GET /auth/csrf
     with the same session and send it as X-CSRF-TOKEN. Login replaces the session.
@@ -266,6 +266,87 @@ paths:
       responses:
         '200': {$ref: '#/components/responses/Committed'}
         default: {$ref: '#/components/responses/Error'}
+  /admin/operations:
+    get:
+      summary: ADMIN only. Recent cases, events, runs, controls, findings, notes, usage and activity
+      responses:
+        '200': {description: Bounded operational snapshot, content: {application/json: {schema: {type: object}}}}
+        default: {$ref: '#/components/responses/Error'}
+  /admin/operations/cases:
+    post:
+      summary: ADMIN only. Open with journal reference and reason or advance by case reference
+      security: [{session: [], csrf: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reference, action, note]
+              properties:
+                reference: {type: string, format: uuid}
+                action: {type: string, enum: [OPEN, REVIEW, APPROVE, REJECT, NOTE, CLOSE]}
+                reason: {type: string, enum: [DUPLICATE, WRONG_RECIPIENT, ISSUANCE_ERROR, OTHER]}
+                note: {type: string, minLength: 1, maxLength: 500}
+      responses:
+        '200': {description: Result, content: {application/json: {schema: {type: string, format: uuid}}}}
+        default: {$ref: '#/components/responses/Error'}
+  /admin/operations/cases/{id}/execute:
+    post:
+      summary: ADMIN only. Checker only. Replay key on uncertainty. BLOCKED has null resolution
+      security: [{session: [], csrf: []}]
+      parameters:
+        - {$ref: '#/components/parameters/Id'}
+        - {in: header, name: Idempotency-Key, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '200': {description: Result, content: {application/json: {schema: {type: object, properties: {resolution: {type: string, format: uuid, nullable: true}, state: {type: string, enum: [BLOCKED, EXECUTED]}}}}}}
+        default: {$ref: '#/components/responses/Error'}
+  /admin/operations/policy:
+    post:
+      summary: ADMIN only. Append gross minor-unit ceilings
+      security: [{session: [], csrf: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [currency, gross, daily, issuer, customer, note]
+              properties:
+                currency: {$ref: '#/components/schemas/Code'}
+                gross: {type: string, pattern: '^[1-9][0-9]{0,17}$'}
+                daily: {type: string, pattern: '^[1-9][0-9]{0,17}$'}
+                issuer: {type: string, pattern: '^[1-9][0-9]{0,17}$'}
+                customer: {type: string, pattern: '^[1-9][0-9]{0,17}$'}
+                note: {type: string, minLength: 1, maxLength: 500}
+      responses:
+        '200': {description: Result, content: {application/json: {schema: {type: integer, format: int64}}}}
+        default: {$ref: '#/components/responses/Error'}
+  /admin/operations/mode:
+    post:
+      summary: ADMIN only. Change safety mode or INVESTIGATE with finding ID
+      security: [{session: [], csrf: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [mode, note]
+              properties:
+                mode: {type: string, enum: [NORMAL, RESTRICTED, READ_ONLY, INVESTIGATE]}
+                finding: {type: string, format: uuid}
+                note: {type: string, minLength: 1, maxLength: 500}
+      responses:
+        '204': {description: Recorded}
+        default: {$ref: '#/components/responses/Error'}
+  /admin/operations/scan:
+    post:
+      summary: ADMIN only. Run reconciliation and return run ID
+      security: [{session: [], csrf: []}]
+      responses:
+        '200': {description: Result, content: {application/json: {schema: {type: string, format: uuid}}}}
+        default: {$ref: '#/components/responses/Error'}
 components:
   securitySchemes:
     session: {type: apiKey, in: cookie, name: JSESSIONID}
@@ -290,7 +371,9 @@ components:
       required: [id, category, destination, currency, amountMinor, postedAt, requestId]
       properties:
         id: {type: string, format: uuid}
-        category: {type: string, enum: [FUND, TRANSFER]}
+        category: {type: string, enum: [FUND, TRANSFER, REVERSAL]}
+        original: {type: string, format: uuid, nullable: true}
+        reversedBy: {type: string, format: uuid, nullable: true}
         source: {type: string, format: uuid, nullable: true}
         destination: {type: string, format: uuid}
         currency: {$ref: '#/components/schemas/Code'}

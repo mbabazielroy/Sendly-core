@@ -5,7 +5,14 @@ import { formatAmount, toMinor } from "./format"
 
 type Command = { source?: string; destination: string; currency: string; amountMinor: string }
 type Draft = { body: Command; key: string }
-type Receipt = Command & { id: string; requestId: string; category: string; postedAt: string }
+type Receipt = Command & {
+  original?: string
+  reversedBy?: string
+  id: string
+  requestId: string
+  category: string
+  postedAt: string
+}
 type Props = {
   member: Member
   wallets: Wallet[]
@@ -220,10 +227,26 @@ export function Activity({ member, wallets, currencies, reload, expire }: Props)
             </button>
           </div>
           <strong>{amount(detail)}</strong> ·{" "}
-          {detail.category === "FUND" ? "Simulated funding" : "Transfer"}
+          {detail.original
+            ? "Full reversal"
+            : detail.category === "FUND"
+              ? "Simulated funding"
+              : "Transfer"}
           <small>{new Date(detail.postedAt).toLocaleString()}</small>
           Reference<code>{detail.id}</code>
-          From<code>{detail.source ?? "Simulation reserve"}</code>To<code>{detail.destination}</code>
+          {detail.original && (
+            <>
+              Original transaction<code>{detail.original}</code>
+            </>
+          )}
+          {detail.reversedBy && (
+            <>
+              Reversed by<code>{detail.reversedBy}</code>
+            </>
+          )}
+          From
+          <code>{detail.original ? detail.destination : (detail.source ?? "Simulation reserve")}</code>To
+          <code>{detail.original ? (detail.source ?? "Simulation reserve") : detail.destination}</code>
         </article>
       )}
       <div className="title">
@@ -245,8 +268,8 @@ export function Activity({ member, wallets, currencies, reload, expire }: Props)
         <p>No transactions on this page.</p>
       ) : (
         rows.map((r) => {
-          const out = wallets.some((w) => w.id === r.source)
-          const external = r.category === "FUND" && !wallets.some((w) => w.id === r.destination)
+          const out = wallets.some((w) => w.id === (r.original ? r.destination : r.source))
+          const external = !wallets.some((w) => w.id === r.destination || w.id === r.source)
           return (
             <button
               className="entry"
@@ -262,7 +285,17 @@ export function Activity({ member, wallets, currencies, reload, expire }: Props)
             >
               {out ? <ArrowUpRight /> : <ArrowDownLeft />}
               <span>
-                {external ? "Issued" : r.category === "FUND" ? "Funding" : out ? "Sent" : "Received"}
+                {r.original
+                  ? "Reversal"
+                  : r.reversedBy
+                    ? "Reversed"
+                    : external
+                      ? "Issued"
+                      : r.category === "FUND"
+                        ? "Funding"
+                        : out
+                          ? "Sent"
+                          : "Received"}
                 <small>{new Date(r.postedAt).toLocaleString()}</small>
               </span>
               <strong>
