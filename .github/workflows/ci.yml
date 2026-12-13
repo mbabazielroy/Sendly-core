@@ -16,7 +16,7 @@ jobs:
           POSTGRES_DB: sendly
           POSTGRES_PASSWORD: ephemeral-ci-only
         ports: ['5432:5432']
-        options: --health-cmd "pg_isready -U sendly" --health-interval 2s --health-timeout 3s --health-retries 30
+        options: --user 70:70 --cap-drop ALL --security-opt no-new-privileges --health-cmd "pg_isready -U sendly" --health-interval 2s --health-timeout 3s --health-retries 30
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
@@ -39,21 +39,24 @@ jobs:
           PG_CONTAINER: ${{ job.services.postgres.id }}
         run: |
           java -jar backend/target/core-*.jar --migrate-only
-          docker cp scripts/runtime.sql "$PG_CONTAINER:/runtime.sql"
+          docker exec -i "$PG_CONTAINER" sh -c 'umask 077; cat > /tmp/runtime.sql' < scripts/runtime.sql
           export DB_PASSWORD=$(openssl rand -hex 24)
           printf '%s\n%s\n' "$DB_PASSWORD" "$DB_PASSWORD" |
-            docker exec -i "$PG_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U sendly -f /runtime.sql
-          docker run -d --name sendly --network host -e DB_PASSWORD -e COOKIE_SECURE=false -e SENDLY_LEDGER_ENABLED=true sendly:ci
+            docker exec -i "$PG_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U sendly -f /tmp/runtime.sql
+          docker run --read-only --tmpfs /tmp:rw,noexec,nosuid,size=96m --cap-drop ALL --security-opt no-new-privileges -d --name sendly --network host -e DB_PASSWORD -e COOKIE_SECURE=false -e SENDLY_LEDGER_ENABLED=true sendly:ci
       - run: sh scripts/smoke.sh
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: "3.12"
       - name: Isolated migration, contention, recovery and model checks
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
         run: |
           python3.12 -m venv "$RUNNER_TEMP/lab"
           "$RUNNER_TEMP/lab/bin/pip" install --only-binary=:all: --require-hashes -r scripts/lab-requirements.txt
           "$RUNNER_TEMP/lab/bin/python" scripts/lab.py
           "$RUNNER_TEMP/lab/bin/python" scripts/provider_lab.py
+          "$RUNNER_TEMP/lab/bin/python" scripts/recovery6.py
       - run: npx playwright install --with-deps chromium && npm run e2e
         env:
           PG_CONTAINER: ${{ job.services.postgres.id }}

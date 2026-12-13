@@ -1,0 +1,38 @@
+[
+  {
+    "name": "statement inspection",
+    "completed": 100,
+    "errors": 0,
+    "seconds": 0.050409328,
+    "median_ms": 0.401464,
+    "p95_ms": 1.05001,
+    "p99_ms": 1.408674
+  },
+  {
+    "name": "intent + outbox",
+    "completed": 100,
+    "errors": 0,
+    "seconds": 0.437175406,
+    "median_ms": 3.2366515,
+    "p95_ms": 10.062828,
+    "p99_ms": 18.225204
+  },
+  {
+    "name": "verify + inbox",
+    "completed": 100,
+    "errors": 0,
+    "seconds": 0.111640304,
+    "median_ms": 1.0149415,
+    "p95_ms": 1.880249,
+    "p99_ms": 2.721529
+  },
+  {
+    "name": "consume authorization",
+    "completed": 100,
+    "errors": 0,
+    "seconds": 0.24241769,
+    "median_ms": 2.048522,
+    "p95_ms": 4.575904,
+    "p99_ms": 6.939851
+  }
+]
