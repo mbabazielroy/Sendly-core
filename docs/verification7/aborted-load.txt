@@ -1,0 +1,20 @@
+4 True 105.6 4
+4 False 231.4 0
+Traceback (most recent call last):
+  File "/workspace/sendly-core/scripts/load6.py", line 91, in <module>
+    experiment(c)
+  File "/workspace/sendly-core/scripts/load6.py", line 56, in experiment
+    samples = [j.result() for j in jobs]
+               ^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/concurrent/futures/_base.py", line 449, in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/concurrent/futures/_base.py", line 401, in __get_result
+    raise self._exception
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/concurrent/futures/thread.py", line 59, in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/sendly-core/scripts/load6.py", line 36, in job
+    assert l.balance(worker, x) > 0
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError

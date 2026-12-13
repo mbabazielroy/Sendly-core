@@ -1,0 +1,17 @@
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 6.003 s -- in io.sendly.access.AuthorityTest
+[INFO] Tests run: 18, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.404 s -- in io.sendly.access.LedgerTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.096 s -- in io.sendly.access.MoneyTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.016 s -- in io.sendly.FoundationTest
+[INFO] Tests run: 13, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 15.25 s -- in io.sendly.AccessTest
+[INFO] Tests run: 37, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BugInstance size is 0
+[INFO] BUILD SUCCESS
+      Tests  6 passed (6)
+✓ built in 1.99s
+  ✓  1 e2e/ledger.spec.ts:44:1 › an administrator funds a wallet and sends simulated USD to another customer (7.7s)
+  ✓  2 e2e/ledger.spec.ts:120:1 › dual control, blocked self-approval and two lost reversal responses (7.8s)
+  ✓  3 e2e/ledger.spec.ts:208:1 › independent risk review releases a transfer hold without posting (8.9s)
+  ✓  4 e2e/workflow.spec.ts:5:1 › register, authenticate, manage wallets and revoke access (7.4s)
+  4 passed (32.9s)
+2026-12-13T05:49:45.632Z  INFO 297720 --- [tomcat-shutdown] o.s.boot.tomcat.GracefulShutdown         : Graceful shutdown complete
+Post-browser faults|0

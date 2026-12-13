@@ -93,6 +93,18 @@ test("an administrator funds a wallet and sends simulated USD to another custome
   await expect(recipient.getByText(own)).toBeVisible()
   await page.reload()
   await expect(page.getByRole("button", { name: /Sent/ })).toBeVisible()
+  const metrics = "/actuator/metrics/"
+  expect((await recipient.request.get(metrics + "sendly.financial.operations")).status()).toBe(403)
+  for (const name of ["sendly.financial.operations", "sendly.financial.latency", "hikaricp.connections.active", "jvm.memory.used"]) {
+    const response = await page.request.get(metrics + name)
+    expect(response.status()).toBe(200)
+    const sample = await response.json()
+    expect(sample.name).toBe(name)
+    expect(sample.measurements.length).toBeGreaterThan(0)
+    if (name.startsWith("sendly.")) {
+      for (const tag of sample.availableTags) expect(["operation", "outcome"]).toContain(tag.tag)
+    }
+  }
   if (process.env.CAPTURE) await page.screenshot({ path: "../docs/verification7/ledger.png", fullPage: true })
   await recipient.setViewportSize({ width: 390, height: 844 })
   expect(await recipient.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)

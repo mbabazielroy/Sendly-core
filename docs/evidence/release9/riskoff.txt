@@ -1,0 +1,51 @@
+Hash Left Join  (cost=164.25..372.77 rows=1208 width=464) (actual time=3.748..3.750 rows=0 loops=1)
+  Hash Cond: ((i.actor = j.actor) AND (i.kind = j.category) AND (i.client_key = j.client_key))
+  Filter: ((j.id IS NOT NULL) <> (COALESCE(e.action, CASE WHEN (i.outcome = 'ALLOW'::text) THEN 'POSTED'::text WHEN (i.outcome = 'REJECT'::text) THEN 'REJECTED'::text WHEN (i.expires <= statement_timestamp()) THEN 'EXPIRED'::text WHEN (risk_event.actor IS NOT NULL) THEN 'ASSIGNED'::text ELSE 'PENDING'::text END) = ANY ('{POSTED,CONSUME}'::text[])))
+  Rows Removed by Filter: 2405
+  Buffers: shared hit=194
+  ->  Hash Left Join  (cost=40.36..217.74 rows=2417 width=448) (actual time=0.041..1.102 rows=2405 loops=1)
+        Hash Cond: (i.id = e.decision)
+        Buffers: shared hit=141
+        ->  Hash Left Join  (cost=25.94..194.18 rows=2417 width=416) (actual time=0.030..0.815 rows=2405 loops=1)
+              Hash Cond: (i.id = risk_event.decision)
+              Buffers: shared hit=139
+              ->  Seq Scan on instruction i  (cost=0.00..159.17 rows=2417 width=400) (actual time=0.005..0.196 rows=2405 loops=1)
+                    Buffers: shared hit=135
+              ->  Hash  (cost=25.92..25.92 rows=1 width=32) (actual time=0.022..0.024 rows=1 loops=1)
+                    Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                    Buffers: shared hit=4
+                    ->  Nested Loop  (cost=9.65..25.92 rows=1 width=32) (actual time=0.019..0.020 rows=1 loops=1)
+                          Buffers: shared hit=4
+                          ->  Unique  (cost=9.50..9.51 rows=2 width=48) (actual time=0.009..0.011 rows=1 loops=1)
+                                Buffers: shared hit=2
+                                ->  Sort  (cost=9.50..9.51 rows=2 width=48) (actual time=0.009..0.010 rows=1 loops=1)
+                                      Sort Key: risk_event.decision, risk_event.id DESC
+                                      Sort Method: quicksort  Memory: 25kB
+                                      Buffers: shared hit=2
+                                      ->  Bitmap Heap Scan on risk_event  (cost=4.15..9.49 rows=2 width=48) (actual time=0.006..0.007 rows=1 loops=1)
+                                            Recheck Cond: (action = 'CLAIM'::text)
+                                            Heap Blocks: exact=1
+                                            Buffers: shared hit=2
+                                            ->  Bitmap Index Scan on claim_revision  (cost=0.00..4.15 rows=2 width=0) (actual time=0.002..0.003 rows=1 loops=1)
+                                                  Buffers: shared hit=1
+                          ->  Index Scan using member_pkey on member m  (cost=0.15..8.19 rows=1 width=24) (actual time=0.008..0.008 rows=1 loops=1)
+                                Index Cond: (id = risk_event.actor)
+                                Filter: ((status = 'ACTIVE'::text) AND (role = 'ADMIN'::text) AND (risk_event.revision = revision) AND ('RISK'::text = ANY (scopes)))
+                                Buffers: shared hit=2
+        ->  Hash  (cost=14.34..14.34 rows=7 width=48) (actual time=0.005..0.005 rows=1 loops=1)
+              Buckets: 1024  Batches: 1  Memory Usage: 9kB
+              Buffers: shared hit=2
+              ->  Bitmap Heap Scan on risk_event e  (cost=4.18..14.34 rows=7 width=48) (actual time=0.002..0.002 rows=1 loops=1)
+                    Recheck Cond: (action = ANY ('{RELEASE,CONSUME,EXPIRE}'::text[]))
+                    Heap Blocks: exact=1
+                    Buffers: shared hit=2
+                    ->  Bitmap Index Scan on resolve_once  (cost=0.00..4.18 rows=7 width=0) (actual time=0.001..0.001 rows=1 loops=1)
+                          Buffers: shared hit=1
+  ->  Hash  (cost=78.78..78.78 rows=2578 width=56) (actual time=2.121..2.121 rows=2516 loops=1)
+        Buckets: 4096  Batches: 1  Memory Usage: 251kB
+        Buffers: shared hit=53
+        ->  Seq Scan on journal j  (cost=0.00..78.78 rows=2578 width=56) (actual time=0.002..0.213 rows=2516 loops=1)
+              Buffers: shared hit=53
+Settings: jit = 'off'
+Planning Time: 0.420 ms
+Execution Time: 3.866 ms

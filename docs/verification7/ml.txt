@@ -1,0 +1,5 @@
+rules 0.5 [('validation', 0.1521), ('test', 0.1357), ('shift', 0.1506)]
+logistic 0.26 [('validation', 0.7752), ('test', 0.7101), ('shift', 0.7477)]
+tree 0.19 [('validation', 0.8438), ('test', 0.8082), ('shift', 0.8311)]
+forest 0.3 [('validation', 0.8529), ('test', 0.8261), ('shift', 0.8319)]
+boost 0.73 [('validation', 0.8571), ('test', 0.813), ('shift', 0.8163)]

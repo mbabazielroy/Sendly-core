@@ -1,0 +1,4 @@
+V4 audit passed: concurrent funding/spend, duplicate vs suspension, stale revision, direct role and 30,000,000 gross issuance
+preserved 6 journals
+blocked OK
+two blocked connections, overlap HTTP 409, JVM SIGKILL rollback, orphan INTERRUPTED, scheduled CLEAN and blocked case retained

@@ -1,0 +1,4 @@
+PASS child kill, lost response, deduplication, timestamp, signature, retry, statement faults
+PASS timeout exhaustion, failure, cancellation, pending statements and controlled gap redrive
+PASS stale owner, expired lease, wrong token, amount, reference and currency
+{"clients": 4, "completed": 100, "seconds": 0.2142904609972902, "dispatch_per_second": 466.6563296126585}
