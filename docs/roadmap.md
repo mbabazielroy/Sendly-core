@@ -14,4 +14,4 @@ Transfers are confined to the isolated simulation. Keep the entire lab private. 
 
 ## Phase 7
 
-Local-only v1.0.0-rc.1 proposed. Before any commercial track require explicit ownership, licensing, security, regulatory and budget decisions. See [research boundary](phase7.md).
+Local-only v1.0.0 proposed. Before any commercial track require explicit ownership, licensing, security, regulatory and budget decisions. See [research boundary](phase7.md).

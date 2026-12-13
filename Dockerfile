@@ -1,4 +1,5 @@
 FROM eclipse-temurin:21-jre-alpine@sha256:5d7689f47d670aca766b9503a70bccc2d73b4eb9221ae8f714ae958313c4ce70
+LABEL org.opencontainers.image.version="1.0.0" org.opencontainers.image.description="Sendly Core local simulation only"
 # Verify repository signatures with the image trust keys. The optional public CA bundle is build-only.
 RUN --mount=type=secret,id=build_ca \
     if [ -f /run/secrets/build_ca ]; then export SSL_CERT_FILE=/run/secrets/build_ca; fi && \

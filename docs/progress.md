@@ -42,3 +42,6 @@ Partial. V9, revocation recovery, paginated instruction recovery, fencing, migra
 ## Phase 7
 
 Local candidate branch prepared. See [results](phase7.md) and [raw evidence](verification7/). Public hosting, tags, licensing and release are withheld.
+
+## Proposed 1.0.0
+Packaging and documentation only. Candidate checks remain historical. Use the external owner record keyed to the exact proposed commit for fresh checks, exceptions and hashes. No deployment or publication.
