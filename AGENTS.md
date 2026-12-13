@@ -23,3 +23,7 @@
 ## Financial recovery
 
 Read docs/recovery-design.md and docs/phase4.md before changing locks, policy or investigation flows. Require independent maker and checker, permanent original links, append-only evidence and gross usage including pre-upgrade history. Keep shared gate admission through commit. Keep history readable during restrictions. Test under scripts/runtime.sql grants. Run scripts/lab.py in an isolated local cluster. Never run destructive fault fixtures against shared data. Keep measured artifacts tied to their workload and distinguish injected exceptions from actual interruption.
+
+## Risk, reservations and provider lab
+
+Read docs/phase5.md before changing financial admission. Preserve V1–V8. Never expose private posting helpers. Enforce scopes and current revisions in the database. Every new debit must consider available funds. Never commit consumption apart from its posting. Keep policy inputs versioned and reports reproducible. Run scripts/lab.py and scripts/provider_lab.py in disposable PostgreSQL. Keep provider and classifier experiments outside financial authority. Preserve the V6 baseline and label overhead by measurement boundary.

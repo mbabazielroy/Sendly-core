@@ -2,6 +2,14 @@
 
 A simulation-only wallet platform built with Java 21, Spring Boot 4.1.3, Spring Security, PostgreSQL 17, React and TypeScript. Register a synthetic account, create wallets in EUR, JPY, KWD and USD, and change your password. Wallets start empty. Administrators can simulate funding and owners can transfer between active wallets in the same currency. All balances come from committed double-entry postings. No payment integration or real funds.
 
+## Phase 5 • risk and governance
+
+[Report, measured results and Phase 6 proposal](docs/phase5.md) · [Independent review](docs/phase4-audit.md) · [Model cards](docs/models.md) · [40 interviews, exercises and demos](docs/risk-guide.md).
+
+Use separate synthetic operator profiles provisioned through [SECURITY.md](SECURITY.md). Existing admins require explicit scopes after upgrade. Transfers can now be held for independent review. Wallets show posted, reserved and available amounts. See [hold screenshot](docs/images/reservation.png) and [risk queue](docs/images/risk.png). The mock gateway is an isolated Python/PostgreSQL lab. No provider payments, FX execution or ML decisions are enabled in the application.
+
+After provisioning, use the pinned Python environment in [the lab guide](docs/phase4.md). Run python scripts/lab.py and python scripts/provider_lab.py inside it. For a trusted local TLS proxy, build with docker build --secret id=build_ca,src=/etc/ssl/certs/ca-certificates.crt -t sendly-core-app . and start with docker compose up -d --no-build app. The optional public CA bundle stays outside the image.
+
 ![Simulated USD ledger activity](docs/images/ledger.png)
 
 ## Financial recovery

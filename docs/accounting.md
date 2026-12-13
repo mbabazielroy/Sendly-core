@@ -84,3 +84,7 @@ The operator can run `docker compose exec -T db psql -U sendly -v ON_ERROR_STOP=
 ## Additional invariants from V5
 
 Each REVERSAL has one eligible original, one case and exactly the inverse lines in the same currency. Gross funding is never refunded. BLOCKED has no resolution journal. See [worked examples and enforcement](phase4.md) and [approval semantics](recovery-design.md).
+
+## Availability invariant
+
+V8 spendable computes posted balance less live source reservations. The issue, transfer, compensation and review protocols must preserve available >= 0. RELEASE and expiry never journal. CONSUME and post commit together. See [the detailed example and deferred settlement chart](phase5.md).

@@ -58,3 +58,7 @@ The journal is also the idempotency record. There is no expiration or cleanup jo
 ## Recovery extension
 
 The Phase 3 sequence above now takes a shared gate immediately after the advisory key. Reversal additionally locks the case before members. Issuance locks currency last. See [global order](recovery-design.md). A BLOCKED result reserves a case execution key even though it has no journal. Reuse that key. See [failure experiments](phase4.md).
+
+## V8 admission
+
+Read the [global order and permanent decision contract](phase5.md). Use the scoped public procedures. A risk review or rejection persists an instruction even without a journal. Replaying a reviewed key cannot reserve twice. Reversal execution now requires an unexpired approval or existing committed replay.

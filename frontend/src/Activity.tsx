@@ -122,6 +122,7 @@ export function Activity({ member, wallets, currencies, reload, expire }: Props)
         setDraft(undefined)
         setPending(false)
         setError(e.message)
+        if (e.status === 409) void reload().catch(() => setError("Refresh balances before continuing."))
       } else setError("Outcome uncertain. Check history or retry with this same reference.")
     } finally {
       setBusy(false)
@@ -152,7 +153,7 @@ export function Activity({ member, wallets, currencies, reload, expire }: Props)
                 <select name="source">
                   {active.map((w) => (
                     <option key={w.id} value={w.id}>
-                      {amount({ ...w, destination: w.id, amountMinor: w.balanceMinor })}
+                      {amount({ ...w, destination: w.id, amountMinor: w.availableMinor })}
                     </option>
                   ))}
                 </select>

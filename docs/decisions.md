@@ -52,3 +52,10 @@ Use READ COMMITTED, ordered row locks and a fresh statement after waiting. Keep 
 2. Serialize gross issuance by currency. Net caps would permit recycling. Full scans favor auditability over high-volume throughput.
 3. Coordinate through a shared admission row and a separate advisory scan lock. This keeps one service but needs spare pool capacity. Preserve historical reads and require evidence for reopening.
 4. Keep private Micrometer metrics and defer external collectors. See [alternatives, trade-offs and measurements](phase4.md).
+
+## Phase 5
+
+- Use an immutable instruction and event-derived reservation to avoid creating accounting movements for pending review. Accept higher read cost and profile it.
+- Retain scoped administrator capabilities and require two identities for policy and restoration. Revocation can strand work until reassignment or expiry.
+- Keep the signed delivery simulator on PostgreSQL and in isolated databases. Defer a broker until there is measured queue pressure. No provider financial effects until verified settlement accounting.
+- Use deterministic rules for authority. Keep statistical classification offline because the generated labels cannot establish external validity.

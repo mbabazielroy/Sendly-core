@@ -34,7 +34,17 @@ def migrate(c, lo, hi):
                 c.execute(p.read_text())
 
 
+modern = False
+
+
 def actor(c, admin=False):
+    if modern and admin:
+        return query(
+            c,
+            "insert into member(email,role,password_hash,scopes) values(%s,'ADMIN',%s,'{CONTROL,RISK,ISSUE,RECOVERY}') returning id",
+            str(uid()) + "@example.test",
+            "$2a$12$" + "x" * 53,
+        )
     return query(
         c,
         "insert into member(email,role,password_hash) values(%s,%s,%s) returning id",
@@ -178,7 +188,13 @@ def execute(c, who, ref, k):
 
 def phase4(c):
     before = c.execute("select * from journal order by id").fetchall()
-    migrate(c, 5, 9)
+    global modern, b
+    migrate(c, 5, 6)
+    snapshot = c.execute("select * from journal order by id").fetchall()
+    migrate(c, 7, 999)
+    assert snapshot == c.execute("select * from journal order by id").fetchall()
+    modern = True
+    b = actor(c, True)
     assert before == [
         r[: len(before[0])] for r in c.execute("select * from journal order by id")
     ]
@@ -191,7 +207,7 @@ def phase4(c):
     print("blocked OK")
     if "benchmark" in sys.argv:
         return benchmark(c)
-    if "kill" in sys.argv:
+    if "kill" in sys.argv or "api" in sys.argv:
         return kill_app(c, ref)
     reject("P4002", lambda: step(c, maker, uid(), "OPEN"))
     reject("P3002", lambda: step(c, u, original, "OPEN"))
@@ -212,6 +228,8 @@ def phase4(c):
     combinations(c, maker)
     for seed in [42, 780301, 20261213]:
         model(c, maker, seed)
+    risk_checks(c, maker)
+    signals(c)
     failures(c)
     assert scan(c) == 0
     print("clean after experiments")
@@ -240,8 +258,20 @@ def scan(c):
 
 
 def budget(c, cur, *limits):
+    p = query(
+        c,
+        "select propose(%s,0,%s,'BUDGET','lab',null,%s,%s::bigint[])",
+        b,
+        uid(),
+        cur,
+        list(limits),
+    )
     return query(
-        c, "select set_budget(%s,0,%s,%s,%s,%s,%s,%s,'lab')", b, uid(), cur, *limits
+        c,
+        "select decide_proposal(%s,0,%s,%s,'APPROVE','independent')",
+        actor(c, True),
+        uid(),
+        p,
     )
 
 
@@ -295,7 +325,7 @@ def combinations(c, maker):
     with cf.ThreadPoolExecutor(1) as pool:
         with c.transaction():
             c.execute(
-                "select operational_control(%s,0,%s,'RESTRICTED','lab',null)",
+                "select propose(%s,0,%s,'RESTRICTED','lab',null,null,null)",
                 (b, uid()),
             )
 
@@ -307,8 +337,15 @@ def combinations(c, maker):
             wait_block(c)
         f.result()
     assert scan(c) == 0
-    c.execute(
-        "select operational_control(%s,0,%s,'NORMAL','verified',null)", (b, uid())
+    proposal = query(
+        c, "select propose(%s,0,%s,'NORMAL','restore',null,null,null)", b, uid()
+    )
+    query(
+        c,
+        "select decide_proposal(%s,0,%s,%s,'APPROVE','verified')",
+        maker,
+        uid(),
+        proposal,
     )
     print("restriction serialized with posting")
 
@@ -383,6 +420,280 @@ def model(c, maker, seed):
         budget(c, cur, *([10**12] * 4))
     assert scan(c) == 0
     print("reference model", seed, "passed")
+
+
+def risk_checks(c, checker):
+    user = actor(c)
+    src, dst = wallet(c, user), wallet(c, actor(c))
+    assert post(c, actor(c, True), None, src, 80000) is not None
+
+    def review(conn, ref, action):
+        return query(
+            conn,
+            "select review_risk(%s,0,%s,%s,%s,'synthetic evidence')",
+            checker,
+            uid(),
+            ref,
+            action,
+        )
+
+    def available():
+        return c.execute(
+            "select balance,reserved,available from spendable where id=%s", (src,)
+        ).fetchone()
+
+    def hold(conn):
+        return post(conn, user, src, dst, 55000)
+
+    pair = race(hold, hold)
+    assert (
+        pair.count(None) == 1
+        and pair.count("P3005") == 1
+        and available() == (80000, 55000, 25000)
+    ), pair
+    ref = query(c, "select id from instruction where source=%s", src)
+    review(c, ref, "CLAIM")
+    with c.transaction(force_rollback=True):
+        c.execute(
+            "insert into risk_policy(review_minor,reject_minor,velocity,lifetime) values(100000,9000000,10,'1 minute')"
+        )
+        # savepoint keeps the fixture visible until rollback
+        try:
+            with c.transaction():
+                review(c, ref, "CONSUME")
+        except psycopg.Error as e:
+            assert e.sqlstate == "P4002"
+        else:
+            raise AssertionError("stale policy")
+    c.execute(
+        "create trigger fail_review before insert on posting for each row execute function reject_change()"
+    )
+    try:
+        try:
+            review(c, ref, "CONSUME")
+        except psycopg.Error as err:
+            assert "Immutable ledger" in str(err)
+        else:
+            raise AssertionError("posting fault missed")
+    finally:
+        c.execute("drop trigger fail_review on posting")
+    assert available() == (80000, 55000, 25000)
+    assert not query(
+        c, "select count(*) from risk_event where decision=%s and action='CONSUME'", ref
+    )
+    r = race(lambda d: review(d, ref, "CONSUME"), lambda d: review(d, ref, "RELEASE"))
+    assert r.count("P4002") == 1 and available() in [
+        (25000, 0, 25000),
+        (80000, 0, 80000),
+    ], r
+    assert available()[0] + balance(c, dst) == 80000
+    assert query(c, "select count(*) from journal where source=%s", src) == int(
+        available()[0] == 25000
+    )
+    c.execute(
+        "insert into risk_policy(review_minor,reject_minor,velocity,lifetime) values(10000,9000000,10,'100 milliseconds')"
+    )
+    assert post(c, user, src, dst, 10000) is None
+    exp = query(c, "select id from instruction where source=%s and amount=10000", src)
+    review(c, exp, "CLAIM")
+    time.sleep(0.15)
+    reject("P4002", lambda: review(c, exp, "CONSUME"))
+    assert available()[1] == 0
+    c.execute(
+        "insert into risk_policy(review_minor,reject_minor,velocity,lifetime) values(100000,9000000,10,'15 minutes')"
+    )
+    print(
+        "competing holds, policy change, posting rollback, consume/release and expiry passed"
+    )
+    for mode in ["WITHDRAW", "REASSIGN", "REVOKE"]:
+        checker = actor(c, True)
+        journal = post(c, b, None, dst, 7)
+        case = step(c, b, journal, "OPEN")
+        step(c, checker, case, "REVIEW")
+        step(c, checker, case, "APPROVE")
+
+        def change(d):
+            if mode == "REVOKE":
+                return d.execute(
+                    "update member set scopes='{}' where id=%s", (checker,)
+                ).rowcount
+            return step(d, b, case, mode)
+
+        before = balance(c, dst)
+        outcomes = race(lambda d: execute(d, checker, case, uid()), change)
+        n = query(c, "select count(*) from journal where original=%s", journal)
+        assert n in [0, 1] and balance(c, dst) == before - 7 * n
+        assert (
+            isinstance(outcomes[0], uuid.UUID)
+            if n
+            else outcomes[0] in ["P3002", "P4002"]
+        ), outcomes
+        if mode != "REVOKE":
+            assert outcomes[1] == ("P4002" if n else case), outcomes
+    print("recovery execution vs withdrawal, reassignment and scope revocation passed")
+    checker = actor(c, True)
+    p = query(
+        c,
+        "select propose(%s,0,%s,'BUDGET','test',null,'USD',ARRAY[1000000000000,100000000000,1000000000,10000000000])",
+        b,
+        uid(),
+    )
+
+    def decide(d, who, action):
+        query(
+            d, "select decide_proposal(%s,0,%s,%s,%s,'verified')", who, uid(), p, action
+        )
+        return "done"
+
+    reject("P3002", lambda: decide(c, b, "APPROVE"))
+    r = race(
+        lambda d: decide(d, b, "WITHDRAW"), lambda d: decide(d, checker, "APPROVE")
+    )
+    assert sorted(r) == ["P4002", "done"], r
+    assert query(c, "select count(*) from proposal_result where proposal_id=%s", p) == 1
+    print("policy maker denial and concurrent decision passed")
+    # Independent model under a small review threshold. All accepted transfers reserve first.
+    c.execute(
+        "insert into risk_policy(review_minor,reject_minor,velocity,lifetime) values(1,9000000,10,'15 minutes')"
+    )
+    rng = random.Random(50071)
+    posted = int(available()[0])
+    available_before_model = posted
+    held = {}
+    for index in range(100):
+        if held and rng.random() < 0.55:
+            ref = rng.choice(list(held))
+            amount = held.pop(ref)
+            consume = rng.choice([True, False])
+            action = "CONSUME" if consume else "RELEASE"
+            result = review(c, ref, action)
+            assert review(c, ref, action) == result
+            if consume:
+                posted -= amount
+        else:
+            amount = rng.randint(1, 4000)
+            key = uid()
+            attempt = lambda: post(c, user, src, dst, amount, key)
+            if posted - sum(held.values()) >= amount:
+                assert attempt() is None
+                ref = query(
+                    c,
+                    "select id from instruction where actor=%s and client_key=%s",
+                    user,
+                    key,
+                )
+                review(c, ref, "CLAIM")
+                held[ref] = amount
+            else:
+                reject("P3005", attempt)
+        assert available() == (
+            posted,
+            sum(held.values()),
+            posted - sum(held.values()),
+        ), (50071, index)
+        assert balance(c, dst) + posted == before - 7 * n + available_before_model, (
+            50071,
+            index,
+        )
+    c.execute(
+        "insert into risk_policy(review_minor,reject_minor,velocity,lifetime) values(100000,9000000,10,'15 minutes')"
+    )
+    print("reservation model 50071 passed 100 steps")
+
+
+def signals(c):
+    issuer, reviewer = actor(c, True), actor(c, True)
+    customer = actor(c)
+    src = wallet(c, customer)
+    dest = wallet(c, actor(c))
+
+    def recorded(who, key):
+        return c.execute(
+            "select id,outcome,rules from instruction where actor=%s and client_key=%s",
+            (who, key),
+        ).fetchone()
+
+    def investigate(ref, action):
+        return query(
+            c,
+            "select review_risk(%s,0,%s,%s,%s,'synthetic')",
+            reviewer,
+            uid(),
+            ref,
+            action,
+        )
+
+    assert post(c, issuer, None, src, 95000)
+    # Two ordinary reversals aimed at the same destination give a deterministic R10 feature.
+    for _ in range(2):
+        j = post(c, issuer, None, dest, 7)
+        assert execute(c, b, approved(c, reviewer, j), uid())
+    tests = race(*[lambda d: post(d, customer, src, dest, 1) for _ in range(10)])
+    assert all(isinstance(r, uuid.UUID) for r in tests)
+    assert sorted(
+        int(row[0])
+        for row in c.execute(
+            "select features->>'minute' from instruction where actor=%s", (customer,)
+        )
+    ) == list(range(10))
+    key = uid()
+    assert post(c, customer, src, dest, 50000, key) is None
+    ref, outcome, rules = recorded(customer, key)
+    assert outcome == "REVIEW" and set(rules) == {
+        "R04",
+        "R05",
+        "R06",
+        "R08",
+        "R09",
+        "R10",
+    }, rules
+    investigate(ref, "CLAIM")
+    with c.transaction(force_rollback=True):
+        query(
+            c,
+            "select propose(%s,0,%s,'READ_ONLY','drill',null,null,null)",
+            issuer,
+            uid(),
+        )
+        try:
+            with c.transaction():
+                investigate(ref, "CONSUME")
+        except psycopg.Error as e:
+            assert e.sqlstate == "P4003"
+        else:
+            raise AssertionError("restricted consumption")
+    c.execute(
+        "update member set status='DISABLED',revision=revision+1 where id=%s",
+        (customer,),
+    )
+    reject("P3002", lambda: investigate(ref, "CONSUME"))
+    investigate(ref, "FALSE_POSITIVE")
+    investigate(ref, "RELEASE")
+    assert query(c, "select reserved from spendable where id=%s", src) == 0
+    for _ in range(7):
+        assert post(c, issuer, None, dest, 1)
+    key = uid()
+    assert post(c, issuer, None, dest, 100000, key) is None
+    ref, outcome, rules = recorded(issuer, key)
+    assert outcome == "REVIEW" and {"R02", "R03"}.issubset(rules)
+    reject(
+        "P3002",
+        lambda: query(
+            c, "select review_risk(%s,0,%s,%s,'CLAIM','self')", issuer, uid(), ref
+        ),
+    )
+    investigate(ref, "CLAIM")
+    assert investigate(ref, "CONSUME") == post(c, issuer, None, dest, 100000, key)
+    for _ in range(3):
+        key = uid()
+        assert post(c, issuer, None, dest, 9000000, key) is None
+        assert "R01" in recorded(issuer, key)[2]
+    key = uid()
+    assert post(c, issuer, None, dest, 1, key) is None
+    assert "R07" in recorded(issuer, key)[2]
+    print(
+        "R01-R10, serialized velocity, scope, revoked participant, false positive and gate regression passed"
+    )
 
 
 def failures(c):
@@ -514,8 +825,67 @@ def kill_app(c, ref):
     try:
         creds = {"email": str(uid()) + "@example.test", "password": str(uid())}
         assert submit("auth/register", creds) == 202
-        c.execute("update member set role='ADMIN' where email=%s", (creds["email"],))
+        c.execute(
+            "update member set role='ADMIN',scopes='{ISSUE}' where email=%s",
+            (creds["email"],),
+        )
         assert submit("auth/login", creds) == 204
+        if "api" in sys.argv:
+            customer = query(c, "select id from member where email=%s", creds["email"])
+            src = wallet(c, customer)
+            assert (
+                submit(
+                    "admin/funding",
+                    dict(destination=str(src), currency="USD", amountMinor="90000"),
+                )
+                == 200
+            )
+            data = dict(
+                source=str(src), destination=str(y), currency="USD", amountMinor="1"
+            )
+
+            def transfer():
+                assert submit("transfers", data) == 200
+
+            def hold():
+                try:
+                    submit("transfers", data)
+                except urllib.error.HTTPError as e:
+                    assert e.code == 409 and json.load(e)["code"] == "RISK_REVIEW"
+                else:
+                    raise AssertionError("review required")
+
+            def measure(fn):
+                for _ in range(10):
+                    fn()
+                samples = []
+                for _ in range(100):
+                    start = time.perf_counter_ns()
+                    fn()
+                    samples.append((time.perf_counter_ns() - start) / 1e6)
+                return dict(
+                    samples_ms=samples,
+                    median=statistics.median(samples),
+                    p95=sorted(samples)[94],
+                    p99=sorted(samples)[98],
+                    seconds=sum(samples) / 1000,
+                    errors=0,
+                )
+
+            report = {"transfer": measure(transfer)}
+            c.execute(
+                "insert into risk_policy(review_minor,reject_minor,velocity,lifetime) values(1,9000000,10,'15 minutes')"
+            )
+            report["hold"] = measure(hold)
+            assert c.execute(
+                "select balance,reserved,available from spendable where id=%s", (src,)
+            ).fetchone() == (89890, 110, 89780)
+            assert scan(c) == 0
+            (root / "docs/api-timing.json").write_text(
+                json.dumps(report, indent=2) + "\n"
+            )
+            print("API balance, reservation and reconciliation verified")
+            return
         c.execute("""create function hold_write() returns trigger language plpgsql as $$
           begin perform pg_advisory_xact_lock(733102); return new; end $$""")
         c.execute(
@@ -589,6 +959,16 @@ def benchmark(c):
     src = wallet(c, owner, "EUR")
     dest = wallet(c, actor(c), "EUR")
     post(c, b, None, src, 1000000, cur="EUR")
+    held = query(c, "select id from instruction where destination=%s", src)
+    for action in ("CLAIM", "CONSUME"):
+        query(
+            c,
+            "select review_risk(%s,0,%s,%s,%s,'benchmark')",
+            maker,
+            uid(),
+            held,
+            action,
+        )
 
     def transfer(conn=c):
         return post(conn, owner, src, dest, 1, cur="EUR")
@@ -649,7 +1029,7 @@ def benchmark(c):
             "explain (analyze,buffers) select balance from wallet_balance where id=%s",
             (src,),
         ).fetchall()
-        (root / "docs" / f"plan-{target}.txt").write_text(
+        (root / "docs" / f"risk-plan-{target}.txt").write_text(
             "\n".join(line[0] for line in plan) + "\n"
         )
         records.append(sample("balance-" + str(target), lambda d: balance(d, src), 200))
@@ -666,6 +1046,24 @@ def benchmark(c):
     assert scan(c) == 0
     records.append(sample("reconcile", lambda d: scan(d), 10))
     assert scan(c) == 0
+
+    def assess_reject(conn):
+        assert post(conn, b, None, dest, 9000000, cur="EUR") is None
+
+    def reserve(conn):
+        assert post(conn, owner, src, dest, 100, cur="EUR") is None
+
+    for _ in range(5):
+        assess_reject(c)
+    records.append(sample("risk-reject", assess_reject, 100))
+    c.execute(
+        "insert into risk_policy(review_minor,reject_minor,velocity,lifetime) values(100,9000000,10,'15 minutes')"
+    )
+    for _ in range(5):
+        reserve(c)
+    records.append(sample("risk-and-reserve", reserve, 100))
+    assert query(c, "select reserved from spendable where id=%s", src) == 10500
+    assert scan(c) == 0
     output = dict(
         postgres=query(c, "show server_version"),
         python=platform.python_version(),
@@ -674,8 +1072,11 @@ def benchmark(c):
         journals=query(c, "select count(*) from journal"),
         measurements=records,
     )
-    (root / "docs" / "baseline.json").write_text(json.dumps(output, indent=2) + "\n")
+    (root / "docs" / "risk-baseline.json").write_text(
+        json.dumps(output, indent=2) + "\n"
+    )
     print(json.dumps(output))
 
 
-run()
+if __name__ == "__main__":
+    run()

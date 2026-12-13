@@ -40,11 +40,17 @@ REVOKE ALL ON financial_gate,control_event,recovery_case,case_event,usage_report
  reconciliation_run,finding,investigation FROM sendly_app;
 GRANT SELECT ON financial_gate,control_event,recovery_case,case_event,usage_report,issuance_policy,
  reconciliation_run,finding,investigation TO sendly_app;
-GRANT EXECUTE ON FUNCTION begin_scan,finish_scan,case_step,execute_recovery,operational_control,set_budget TO sendly_app;
+GRANT EXECUTE ON FUNCTION begin_scan,finish_scan,case_step,execute_recovery,propose,decide_proposal,review_risk TO sendly_app;
 DO $$
 BEGIN
  IF EXISTS(SELECT FROM unnest(ARRAY['financial_gate','control_event','recovery_case','case_event',
    'issuance_policy','issuance_lock','reconciliation_run','finding','investigation']) t(name)
    WHERE has_table_privilege('sendly_app',name,'INSERT,UPDATE,DELETE,TRUNCATE'))
  THEN RAISE EXCEPTION 'Unsafe recovery grants'; END IF;
+END $$;
+GRANT SELECT ON proposal,proposal_result,risk_status,risk_event,spendable TO sendly_app;
+DO $$ BEGIN
+ IF EXISTS(SELECT FROM pg_proc WHERE proname IN ('post_checked','compensate','advance_case','operational_control','set_budget') AND has_function_privilege('sendly_app',oid,'EXECUTE'))
+ OR has_column_privilege('sendly_app','member','scopes','UPDATE')
+ THEN RAISE EXCEPTION 'Unsafe governance permissions'; END IF;
 END $$;

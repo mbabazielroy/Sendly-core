@@ -15,7 +15,7 @@ Registration always assigns USER. For controlled local testing only, create a se
 ```sql
 \prompt 'Synthetic member UUID: ' member_id
 WITH promoted AS (
-  UPDATE member SET role='ADMIN',revision=revision+1
+  UPDATE member SET role='ADMIN',scopes='{RISK}',revision=revision+1
   WHERE id=:'member_id'::uuid AND role='USER' AND status='ACTIVE'
   RETURNING id
 )
@@ -35,7 +35,7 @@ Before broader deployment require TLS, managed secrets, monitored backups, verif
 
 ## Financial boundary
 
-Treat the simulator as private. The local and hosted test setups explicitly enable the controller after integration checks. Only the signed-in owner may send. ADMIN may simulate issuance to an active wallet. Setting a role requires the independent operator procedure. Never put the database owner login into the API container.
+Treat the simulator as private. The local and hosted test setups explicitly enable the controller after integration checks. Only the signed-in owner may send. ADMIN with ISSUE may simulate issuance to an active wallet. Setting a role requires the independent operator procedure. Never put the database owner login into the API container.
 
 The restricted runtime receives EXECUTE on post_simulation and SELECT on wallet_balance and receipt. The dedicated function owner sendly_poster is a cluster-wide NOLOGIN role. Use an isolated PostgreSQL cluster with a trusted owner. Do not reuse this role for another application. Migration checks reject elevated flags and inherited membership. Definer functions pin pg_catalog and public with pg_temp last, revoke PUBLIC execution and rely on a protected public schema. Verify no unrelated schema creator grants before use. Existing member and wallet grants remain sensitive. A compromised runtime can assert actor IDs to the procedure or tamper with credentials. This design trusts the authenticated web layer and does not defend against arbitrary execution as that login.
 
@@ -43,4 +43,10 @@ Treat idempotency keys, receipt identifiers and counterparty wallet IDs as priva
 
 ## Recovery operations
 
-Use distinct synthetic administrator accounts in separate browser profiles. Only the assigned independent checker can approve and execute. Policy, safety and scan commands still trust one administrator. Retain case events, control reasons and linked audit evidence with financial history. Notes must contain only synthetic facts. Avoid logging case bodies, keys or operational snapshots. ADMIN metrics are private. Restrict access to the app login because it can assert service actors and call coordination functions. Preserve findings and follow the [recovery runbook](docs/phase4.md) after an anomaly. Do not weaken the gate to resolve an incident.
+Use distinct synthetic administrator accounts in separate browser profiles. Only the assigned independent checker can approve and execute. Budget changes and financial reopening require independent CONTROL approval. Restricting operations and manual scans remain single-operator actions. Retain case events, control reasons and linked audit evidence with financial history. Notes must contain only synthetic facts. Avoid logging case bodies, keys or operational snapshots. ADMIN metrics are private. Restrict access to the app login because it can assert service actors and call coordination functions. Preserve findings and follow the [recovery runbook](docs/phase4.md) after an anomaly. Do not weaken the gate to resolve an incident.
+
+## Phase 5 boundaries
+
+The example grants RISK only. Use separate users for ISSUE, RECOVERY and CONTROL by substituting the appropriate scope during owner provisioning. Two distinct CONTROL principals are needed for a budget or relaxation, and two RECOVERY principals for reversals. To update an existing administrator use the same audited CTE, filtering on role ADMIN and changing only scopes for the selected synthetic ID. Reauthenticate after the revision changes. Never grant scope writes to sendly_app. A single ADMIN still has status, metrics, overview and manual scan privileges. No synthetic identity assurance prevents collusion.
+
+The application role cannot execute internal posting, compensation or unilateral control helpers. It still asserts actor data and reads operational projections. Protect it as service authority. Provider keys are random lab-only values held in process memory. No webhook route is permitted on the application. Keep provider and ML experiments isolated. See [incident response and package inventory](docs/phase5.md).

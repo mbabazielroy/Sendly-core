@@ -55,22 +55,41 @@ class Ledger {
                 || amount.minor() > (kind == Operation.FUND ? 10_000_000L : 1_000_000_000L))
             throw new Failure(400, "INVALID_OPERATION");
 
-        return work.post(
-                kind.name(),
-                request,
-                () ->
-                        db.queryForObject(
-                                "select post_simulation(?,?,?,?,?,?,?,?,?)",
-                                UUID.class,
-                                actor.id(),
-                                actor.revision(),
-                                kind.name(),
-                                key,
-                                request,
-                                source,
-                                destination,
-                                amount.currency().name(),
-                                amount.minor()));
+        UUID result =
+                work.post(
+                        kind.name(),
+                        request,
+                        () ->
+                                db.queryForObject(
+                                        "select post_simulation(?,?,?,?,?,?,?,?,?)",
+                                        UUID.class,
+                                        actor.id(),
+                                        actor.revision(),
+                                        kind.name(),
+                                        key,
+                                        request,
+                                        source,
+                                        destination,
+                                        amount.currency().name(),
+                                        amount.minor()));
+        if (result == null) {
+            String state =
+                    db.queryForObject(
+                            "select state from risk_status where actor=? and kind=? and"
+                                + " client_key=?",
+                            String.class,
+                            actor.id(),
+                            kind.name(),
+                            key);
+            throw new Failure(
+                    409,
+                    switch (state) {
+                        case "PENDING", "ASSIGNED" -> "RISK_REVIEW";
+                        case "CONSUME" -> "RETRY_SAME_KEY";
+                        default -> "RISK_REJECTED";
+                    });
+        }
+        return result;
     }
 
     List<Receipt> history(Actor actor, UUID id, int page, int size) {
@@ -107,5 +126,14 @@ order by posted_at desc,j.id limit ? offset ?
         return history(actor, id, 0, 1).stream()
                 .findFirst()
                 .orElseThrow(() -> new Failure(404, "NOT_FOUND"));
+    }
+
+    List<Map<String, Object>> instructions(Actor actor) {
+        return db.queryForList(
+                """
+                select id,kind,currency,amount::text,state,expires,journal_id,destination,evaluated
+                from risk_status where actor=? order by evaluated desc limit 50
+                """,
+                actor.id());
     }
 }

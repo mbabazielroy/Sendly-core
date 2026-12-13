@@ -25,7 +25,7 @@ async function account(page: Page, admin: boolean) {
       [...args, "psql", "-X", "-U", "sendly", "-v", "ON_ERROR_STOP=1", "-v", "email=" + email],
       {
         input:
-          "WITH changed AS (UPDATE member SET role='ADMIN',revision=revision+1 WHERE email=:'email' AND role='USER' RETURNING id) INSERT INTO security_event(request_id,actor,action) SELECT gen_random_uuid(),id,'TEST_ADMIN' FROM changed;",
+          "WITH changed AS (UPDATE member SET role='ADMIN',scopes='{ISSUE,CONTROL,RECOVERY,RISK}',revision=revision+1 WHERE email=:'email' AND role='USER' RETURNING id) INSERT INTO security_event(request_id,actor,action) SELECT gen_random_uuid(),id,'TEST_ADMIN' FROM changed;",
       },
     )
     expect(result.toString()).toContain("INSERT 0 1")
@@ -191,4 +191,45 @@ test("dual control, blocked self-approval and two lost reversal responses", asyn
   await page.getByRole("button", { name: /^Reversed/ }).click()
   await expect(page.getByText(/Reversed by/)).toBeVisible()
   await checkerContext.close()
+})
+
+test("independent risk review releases a transfer hold without posting", async ({ page, browser }) => {
+  const recipient = await browser.newPage()
+  const checker = await browser.newPage()
+  const dest = await account(recipient, false)
+  const own = await account(page, true)
+  await account(checker, true)
+  for (const [mode, wallet, amount] of [
+    ["Simulate funding", own, "750"],
+    ["Send funds", dest, "600"],
+  ]) {
+    await button(page, mode).click()
+    if (mode === "Simulate funding") await page.getByLabel("Funding currency").selectOption("USD")
+    await page.getByLabel("Recipient wallet ID").fill(wallet)
+    await page.getByLabel("Amount").fill(amount)
+    await button(page, "Review transaction").click()
+    await button(page, "Confirm transaction").click()
+    if (mode === "Simulate funding") await expect(page.getByText("Confirmed · 750.00 USD")).toBeVisible()
+  }
+  await expect(page.getByRole("alert")).toContainText("Pending independent review")
+  await expect(page.locator(".availability")).toContainText("Available 150.00 · Held 600.00")
+  if (process.env.RISK_CAPTURE)
+    await page.screenshot({ path: "../docs/images/reservation.png", fullPage: true })
+  await button(checker, "Operations").click()
+  await button(checker, "Risk").click()
+  const row = checker.locator(".review article").filter({ hasText: dest })
+  await row.getByLabel("Decision evidence").fill("Review training sequence")
+  await row.getByRole("button", { name: "Take investigation" }).click()
+  await expect(row.locator(".state")).toHaveText("ASSIGNED")
+  if (process.env.RISK_CAPTURE)
+    await checker.screenshot({ path: "../docs/images/risk.png", fullPage: true })
+  await row.getByLabel("Decision evidence").fill("Training scenario declined")
+  await row.getByRole("button", { name: "Decline and release" }).click()
+  await expect(row.locator(".state")).toHaveText("RELEASE")
+  await page.reload()
+  await expect(page.locator(".availability")).toContainText("Available 750.00 · Held 0.00")
+  await recipient.reload()
+  await expect(recipient.locator(".amount")).toContainText("0.00")
+  await checker.close()
+  await recipient.close()
 })

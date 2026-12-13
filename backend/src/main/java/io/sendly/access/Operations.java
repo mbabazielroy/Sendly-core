@@ -26,7 +26,8 @@ class Operations {
 
     record Step(
             @NotNull UUID reference,
-            @NotNull @Pattern(regexp = "OPEN|REVIEW|APPROVE|REJECT|CLOSE|NOTE") String action,
+            @NotNull @Pattern(regexp = "OPEN|REVIEW|APPROVE|REJECT|CLOSE|NOTE|WITHDRAW|REASSIGN")
+                    String action,
             @Pattern(regexp = "DUPLICATE|WRONG_RECIPIENT|ISSUANCE_ERROR|OTHER") String reason,
             @NotBlank @Size(max = 500) String note) {}
 
@@ -62,11 +63,11 @@ class Operations {
                 "runs",
                 db.queryForList(
                         "select *,extract(epoch from (finished-started))*1000 as duration_ms from"
-                            + " reconciliation_run order by started desc limit 50"),
+                                + " reconciliation_run order by started desc limit 50"),
                 "findings",
                 db.queryForList(
                         "select f.* from finding f join reconciliation_run r on r.id=f.run_id order"
-                            + " by r.started desc limit 100"),
+                                + " by r.started desc limit 100"),
                 "notes",
                 db.queryForList("select * from investigation order by created_at desc limit 100"),
                 "controls",
@@ -121,7 +122,7 @@ class Operations {
     }
 
     @PostMapping("/policy")
-    Long policy(
+    UUID policy(
             @AuthenticationPrincipal Actor a,
             @RequestAttribute UUID requestId,
             @Valid @RequestBody Budget p) {
@@ -129,17 +130,17 @@ class Operations {
                 "POLICY",
                 () ->
                         db.queryForObject(
-                                "select set_budget(?,?,?,?,?,?,?,?,?)",
-                                Long.class,
+                                "select propose(?,?,?,'BUDGET',?,null,?,ARRAY[?,?,?,?]::bigint[])",
+                                UUID.class,
                                 a.id(),
                                 a.revision(),
                                 requestId,
+                                p.note(),
                                 p.currency(),
                                 Long.valueOf(p.gross()),
                                 Long.valueOf(p.daily()),
                                 Long.valueOf(p.customer()),
-                                Long.valueOf(p.issuer()),
-                                p.note()));
+                                Long.valueOf(p.issuer())));
     }
 
     @PostMapping("/mode")
@@ -154,7 +155,7 @@ class Operations {
                 "CONTROL",
                 () ->
                         db.queryForList(
-                                "select operational_control(?,?,?,?,?,?)",
+                                "select propose(?,?,?,?,?,?,null,null)",
                                 a.id(),
                                 a.revision(),
                                 requestId,
@@ -166,5 +167,93 @@ class Operations {
     @PostMapping("/scan")
     UUID scan(@AuthenticationPrincipal Actor a) {
         return scans.scan(a);
+    }
+
+    record Decision(
+            @NotNull UUID reference,
+            @NotNull
+                    @Pattern(
+                            regexp =
+                                    "APPROVE|WITHDRAW|CLAIM|NOTE|RELEASE|CONSUME|CONFIRMED|FALSE_POSITIVE")
+                    String action,
+            @NotBlank @Size(max = 500) String note) {}
+
+    @GetMapping("/queue")
+    Map<String, Object> queue(@AuthenticationPrincipal Actor actor) {
+        requireScope(actor, "RISK");
+        return Map.of(
+                "alerts",
+                db.queryForList(
+                        """
+select id,actor,kind,source,destination,currency,amount::text,evaluated,expires,policy,features::text,
+array_to_string(rules,', ') reasons,outcome,investigator,state,journal_id from risk_status
+where outcome<>'ALLOW' order by evaluated desc limit 100
+"""),
+                "events",
+                db.queryForList("select * from risk_event order by id desc limit 300"));
+    }
+
+    private void requireScope(Actor actor, String scope) {
+        if (!Boolean.TRUE.equals(
+                db.queryForObject(
+                        "select exists(select from member where id=? and revision=? and"
+                            + " ?=any(scopes) and status='ACTIVE' and role='ADMIN')",
+                        Boolean.class,
+                        actor.id(),
+                        actor.revision(),
+                        scope))) throw new Problems.Failure(403, "FORBIDDEN");
+    }
+
+    @GetMapping("/proposals")
+    List<Map<String, Object>> proposals(@AuthenticationPrincipal Actor actor) {
+        requireScope(actor, "CONTROL");
+        return db.queryForList(
+                """
+select id,maker,desired,currency,array_to_string(limits,' / ') bounds,reason,expires
+from proposal where expires>clock_timestamp() and not exists(select from proposal_result where proposal_id=id)
+order by opened desc limit 100
+""");
+    }
+
+    @PostMapping("/proposals")
+    @ResponseStatus(org.springframework.http.HttpStatus.NO_CONTENT)
+    void decide(
+            @AuthenticationPrincipal Actor a,
+            @RequestAttribute UUID requestId,
+            @Valid @RequestBody Decision d) {
+        work.run(
+                "CONTROL",
+                () ->
+                        db.queryForList(
+                                "select decide_proposal(?,?,?,?,?,?)",
+                                a.id(),
+                                a.revision(),
+                                requestId,
+                                d.reference(),
+                                d.action(),
+                                d.note()));
+    }
+
+    @PostMapping("/queue")
+    Outcome review(
+            @AuthenticationPrincipal Actor a,
+            @RequestAttribute UUID requestId,
+            @Valid @RequestBody Decision d) {
+        java.util.function.Supplier<UUID> apply =
+                () ->
+                        db.queryForObject(
+                                "select review_risk(?,?,?,?,?,?)",
+                                UUID.class,
+                                a.id(),
+                                a.revision(),
+                                requestId,
+                                d.reference(),
+                                d.action(),
+                                d.note());
+        UUID result =
+                d.action().equals("CONSUME")
+                        ? work.post("CONSUME", requestId, apply)
+                        : work.run("REVIEW", apply);
+        return new Outcome(result, d.action());
     }
 }
