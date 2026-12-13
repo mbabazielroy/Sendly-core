@@ -38,3 +38,37 @@ jobs:
           scripts/demo.sh down
           test -z "$(demo ps -aq)"
           docker volume inspect sendly-demo_data --format '{{.Name}}'
+  fresh-development:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: 6f47817d36d50b5a70bf5ee65e4dbb8d1296e26a
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24'
+      - name: Rehearse the separate development setup on an empty runner
+        run: |
+          test ! -e .env
+          trap 'docker compose down' EXIT
+          umask 077
+          test -f .env || echo "DB_PASSWORD=$(openssl rand -hex 24)" > .env
+          grep -q '^APP_PASSWORD=' .env || echo "APP_PASSWORD=$(openssl rand -hex 24)" >> .env
+          set -a
+          . ./.env
+          set +a
+          docker compose up -d --wait db
+          sh scripts/test-db.sh
+          mvn -C -B -f backend/pom.xml clean verify com.github.spotbugs:spotbugs-maven-plugin:4.9.8.1:check
+          (cd frontend && npm ci && npm audit && npm test && npm run build)
+          sh scripts/provision.sh
+          docker compose up -d --build app
+          sh scripts/smoke.sh
+          (cd frontend && npx playwright install chromium && npm run e2e)
+          docker compose exec -T db psql -U sendly -Atc 'select count(*) from accounting_fault' | grep -x 0
