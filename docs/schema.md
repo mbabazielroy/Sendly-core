@@ -53,3 +53,7 @@ See [V3 and V4 ledger schema and ER diagram](accounting.md). The runtime has no 
 ## V5 and V6
 
 [ER diagram](phase4.md) and [state machine](recovery-design.md). The nullable journal.original and journal.recovery are individually unique. Rejected cases release the live-case slot. case_event retains prior decisions. issuance_policy versions remain immutable. financial_gate and issuance_lock serialize admission and gross usage. reconciliation_run owns finding rows with investigation notes. Apply runtime.sql after upgrading.
+
+## V7 and V8
+
+See the [ER diagram](phase5.md). V7 adds scopes, proposal, proposal_result, recovery_binding and recovery_case.approval_until. V8 adds risk_policy, risk_epoch, instruction, risk_event, risk_status and spendable. Active holds derive from immutable instruction rows with time and terminal-event predicates. Only a committed journal changes posted value. Reapply runtime.sql and explicitly provision scoped test administrators.

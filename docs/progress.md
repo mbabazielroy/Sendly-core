@@ -30,3 +30,7 @@ Next implement compensating journal reversals, then scheduled reconciliation and
 ## Phase 4
 
 [Report and acceptance evidence](phase4.md). Local verification passed 35 Java, six Vitest and three Chromium tests, real PostgreSQL contention and interruption labs, migration comparison and a synthetic baseline. The first CI lab attempt lacked Python 3.12. The workflow now provisions it explicitly. Review before merging. Next address stranded cases, independent policy review and synthetic risk signals.
+
+## Phase 5
+
+[Acceptance matrix, lab evidence and Phase 6 plan](phase5.md). Scoped governance, deterministic admission, hold release and consumption passed local tests. Offline classifier and isolated provider experiments completed. Customer settlement, live webhooks, FX execution, multi-node resilience and shadow inference remain deferred. Review [model limitations](models.md).

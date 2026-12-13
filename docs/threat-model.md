@@ -25,3 +25,7 @@ Duplicate delivery is addressed by permanent keys, with no guarantee against int
 ## Operational abuse
 
 Dual control limits unilateral reversal. Collusion, duplicate identities and compromised service credentials can still defeat independence. Revision checks fail closed and can strand approved cases. Case notes are administrator-visible, so never paste secrets. Competing restrictions share a gate with posting. A completed clean scan is point-in-time evidence. A database owner can subvert checks. Alert on interrupted runs and unusual policy changes. Limit connections and scan frequency at the trusted edge. See [independent findings](phase3-review.md).
+
+## Phase 5
+
+Threats include repeated fresh keys, stale scopes, operator collusion, investigator loss, signed replay, sequence gaps, model leakage and resource saturation. Actor admission locking, retained keys, owner-managed scopes, gated consumption, authenticated test messages and offline-only inference limit impact. Shared credentials, broad administrative visibility, in-memory provider keys and unbounded history remain risks. See [review](phase4-audit.md) and [controls](phase5.md).

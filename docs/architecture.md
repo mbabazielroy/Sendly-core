@@ -15,3 +15,7 @@ One non-root container serves built React assets and a Spring MVC API. PostgreSQ
 FinancialWork wraps each controlled write and replay check in a fresh transaction. PostgreSQL owns serialization, authorization rechecks, constraints and commit-time validation. The HTTP controller reads receipts after commit. Views compute balances and restrict readable receipt fields. History is scoped to participants or the issuer. The design intentionally couples writes to PostgreSQL.
 
 See [accounting](accounting.md), [locking and retries](transactions.md), [security](../SECURITY.md) and [threats](threat-model.md). See [Phase 4 diagrams and operational decisions](phase4.md) for linked reversals, scheduling and admission control.
+
+## Phase 5
+
+[Admission diagram, decision lifecycle and protocol sequence](phase5.md). post_simulation now binds each new funding or transfer to risk evidence. review_risk resolves a pending instruction in the database. The Python provider and classification labs remain separate from Spring.
