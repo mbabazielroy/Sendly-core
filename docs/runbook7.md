@@ -12,7 +12,7 @@ For local synthetic administrators, replace the Compose invocation in SECURITY.m
 docker compose --env-file .demo.env -p sendly-demo -f compose.yaml -f compose.demo.yaml exec db psql -U sendly
 ```
 
-If local Maven or npm access is proxied, install trusted organizational CAs through supported tooling. Keep signature checks on. This workspace ran out of disk while creating a second project. The GitHub runner successfully exercised scripts/verify-demo.sh using clean images, private networking, anonymous metrics denial, zero accounting faults and graceful stop. That verification invokes ready after the CI build, not the combined up command. Two-process behavior is tested separately with scripts/nodes6.py.
+If local Maven or npm access is proxied, install trusted organizational CAs through supported tooling. Keep signature checks on. This workspace ran out of disk while creating a second project. The GitHub runner successfully exercised scripts/verify-demo.sh using clean images, private networking, anonymous metrics denial, zero accounting faults and graceful stop. The [final clean-install check](https://github.com/mbabazielroy/Sendly-core/actions/runs/49123232359) subsequently ran the complete up and down commands on the merged candidate. Two-process behavior is tested separately with scripts/nodes6.py.
 
 ## Operational controls
 
