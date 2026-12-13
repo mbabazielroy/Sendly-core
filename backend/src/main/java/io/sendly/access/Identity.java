@@ -113,6 +113,7 @@ class Identity {
 
     @Transactional
     public void status(Actor actor, UUID target, String status) {
+        AdminGuard.lock(db,actor,target);
         if (target.equals(actor.id())) throw new Failure(409, "SELF_CHANGE");
         if (db.update(
                         "update member set status=?,revision=revision+1 where id=? and status<>?",

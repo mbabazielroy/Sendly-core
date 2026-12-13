@@ -1,3 +1,5 @@
+> Phase 2 historical walkthrough. For the current transaction implementation see [the ledger guide](ledger-guide.md).
+
 # Engineering walkthrough
 
 Start with [the client](../frontend/src/main.tsx). Follow the submit handler into [api.ts](../frontend/src/api.ts). The client gets a fresh CSRF token for each mutation and lets the browser manage cookies. Nothing persists a password or session token in local storage. Reload restores the UI from /me, /currencies and /wallets.
@@ -23,5 +25,5 @@ To change a rule, begin with a rejection test in [AccessTest](../backend/src/tes
 11. **How does suspension differ from disabling?** V2 and the two status services distinguish wallet state from member access. A suspended wallet stays visible. Disabling the member revokes sign-in and sessions.
 12. **Can registration assign administrator privileges?** The credentials DTO omits role, unknown fields fail validation, V2 defaults to USER and runtime.sql grants no role writes.
 13. **What if audit insertion fails?** Database mutations and their success events share Spring transactions. Session changes and database events cannot be committed atomically. See Audit.java, Identity.java and AuthController.java.
-14. **Why expose zero as a string?** Future BIGINT values could exceed JS safe integers. Wallets.java returns a string and format.ts renders BigInt using currency scale. Ledger-derived balances remain future work.
+14. **Why expose zero as a string?** Future BIGINT values could exceed JS safe integers. Wallets.java returns a string and format.ts renders BigInt using currency scale. Phase 3 now projects balances from signed postings.
 15. **What is still unproven?** AccessTest simulates absolute expiry. The browser journey verifies Chromium behavior, not cross-browser compatibility. There is no load test, immutable external log or verified mailbox flow. See acceptance.md.

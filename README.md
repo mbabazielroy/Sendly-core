@@ -1,8 +1,8 @@
 # Sendly Core
 
-A simulation-only wallet platform built with Java 21, Spring Boot 4.1.3, Spring Security, PostgreSQL 17, React and TypeScript. Register a synthetic account, create wallets in EUR, JPY, KWD and USD, and change your password. Wallets always display zero. There is no funding, transfer or payment integration.
+A simulation-only wallet platform built with Java 21, Spring Boot 4.1.3, Spring Security, PostgreSQL 17, React and TypeScript. Register a synthetic account, create wallets in EUR, JPY, KWD and USD, and change your password. Wallets start empty. Administrators can simulate funding and owners can transfer between active wallets in the same currency. All balances come from committed double-entry postings. No payment integration or real funds.
 
-![Wallet dashboard with four empty simulated wallets](docs/images/wallets.png)
+![Simulated USD ledger activity](docs/images/ledger.png)
 
 ## Run the local lab
 
@@ -31,14 +31,27 @@ Visit http://127.0.0.1:8080. Use a synthetic email such as tester@example.test a
 
 The test profile uses sendly_test. The migration command uses sendly and exits. The application uses sendly_app with APP_PASSWORD passed as its database password. No migration credential goes into the app container. V2 rejects legacy wallets without owners. Resolve any such rows explicitly before upgrading. Never invent owners to satisfy the FK.
 
-For hot reload, stop the app container and use `DB_PASSWORD="$APP_PASSWORD" COOKIE_SECURE=false java -jar backend/target/core-*.jar`. In a second terminal run `cd frontend && npm run dev`. Vite proxies /api. The cookie override is for loopback HTTP only. The simulated workflow creates persistent synthetic test accounts. Avoid repeated runs within the 20-attempt minute.
+For hot reload, stop the app container and use `DB_PASSWORD="$APP_PASSWORD" COOKIE_SECURE=false SENDLY_LEDGER_ENABLED=true java -jar backend/target/core-*.jar`. In a second terminal run `cd frontend && npm run dev`. Vite proxies /api. The cookie override is for loopback HTTP only. The simulated workflow creates persistent synthetic test accounts. Avoid repeated runs within the 20-attempt minute.
 
 ## Operations and documentation
 
 - [API contract](docs/openapi.yaml) and [authentication sequences](docs/sequences.md)
-- [Architecture and future ledger](docs/architecture.md), [schema](docs/schema.md) and [decisions](docs/decisions.md)
+- [Architecture and ledger](docs/architecture.md), [schema](docs/schema.md) and [decisions](docs/decisions.md)
 - [Security and local admin provisioning](SECURITY.md), [threat model](docs/threat-model.md) and [audit](docs/audit.md)
 - [Acceptance evidence](docs/acceptance.md), [progress](docs/progress.md), [roadmap](docs/roadmap.md) and [contributor instructions](AGENTS.md)
 - [Technical walkthrough and interview practice](docs/interview.md)
 
 Health is at /actuator/health. GitHub Actions verifies migrations, tests, static checks, packaged startup and Chromium. There is no automated deployment.
+
+## Exercise the simulation
+
+Use [the local administrator procedure](SECURITY.md) for a synthetic identity. Create a wallet and expand Wallet ID. Choose Simulate funding, select the matching currency, paste the ID and review the exact amount. In another browser context register a second test user and create a wallet of that currency. Send a smaller amount using its wallet ID. Refresh the recipient dashboard and inspect the two receipts. No external deposit or transfer is made.
+
+The feature branch is stacked on PR #2 at ba3608e. V3 backfills all wallets. V4 restricts runtime reads to a receipt projection. Run provisioning after updating migrations or grants. Use separate, isolated databases for browser testing. Playwright uses Docker to provision a randomly named test administrator inside the disposable lab. Never run these fixtures against shared data. The Compose setup explicitly enables the ledger. Without the enable flag the posting and history controller stays disabled.
+
+- [Accounting specification, chart and invariants](docs/accounting.md)
+- [Lock ordering, failure modes and idempotency](docs/transactions.md)
+- [Phase 2 review](docs/phase2-review.md) and [Phase 3 test evidence](docs/phase3-acceptance.md)
+- [Learning guide and ten exercises](docs/ledger-guide.md)
+- [Mobile receipt](docs/images/receipt.png)
+- [25 interview questions and answers](docs/ledger-interview.md)

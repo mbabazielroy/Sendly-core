@@ -15,3 +15,9 @@ Assets include password hashes, session authority, wallet ownership and event hi
 | Dependency substitution | SHA-pinned actions, digest-pinned images, checksum enforcement and lockfile. | Toolchain drift and shared trust in mirror checksums. |
 
 Revisit for money movement, external exposure, additional clients, role delegation or multi-instance deployment. No penetration test or compliance certification is implied.
+
+## Phase 3 changes
+
+The original zero-balance assumption has been superseded. Browser-controlled input can specify only a source where applicable, destination, currency, amount and key. An authenticated actor and trusted operation type enter the function. Composite FKs, immutable signed postings and transaction locks replace any client-supplied balance. A failed or unauthorized lookup is opaque. Participants see counterparty wallet identifiers but no counterparty email, password or client key. A known active destination can still reveal currency or status through rejection behavior.
+
+Duplicate delivery is addressed by permanent keys, with no guarantee against intentional fresh-key retries. Fixed-window login limits do not bound financial traffic. A malicious administrator could repeat issuance under new keys. Add budgets, review and alerts before shared use. A high-volume wallet can become a lock hotspot. Fake identities remain possible. See [review](phase2-review.md) and [failure analysis](transactions.md).
