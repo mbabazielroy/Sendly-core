@@ -12,7 +12,7 @@ test("register, authenticate, manage wallets and revoke access", async ({ page, 
       .analyze()
     expect(violations.map((v) => [v.id, v.nodes.map((n) => n.target)])).toEqual([])
     if (process.env.CAPTURE)
-      await page.screenshot({ path: "../docs/images/" + name + ".png", fullPage: true })
+      await page.screenshot({ path: "../docs/verification7/" + name + ".png", fullPage: true })
   }
   await page.goto("/")
   await expect(button("Sign in")).toBeEnabled()

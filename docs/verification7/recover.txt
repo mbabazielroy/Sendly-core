@@ -1,0 +1,4 @@
+V8/V9 identical history and diagnostic IDs on clean and duplicate-audit fixtures
+revoked reviewer replaced once under contention, previous evidence retained
+projection rollback, reversal, detected drift, terminated rebuild and successful retry
+restore matched history, hold, replay, rebuild and clean scan 140354 bytes dump seconds 0.3680351340008201 restore seconds 0.5725880350000807

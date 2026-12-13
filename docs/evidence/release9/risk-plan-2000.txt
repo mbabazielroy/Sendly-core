@@ -1,0 +1,20 @@
+Nested Loop  (cost=0.30..91.01 rows=1 width=32) (actual time=0.265..0.266 rows=1 loops=1)
+  Buffers: shared hit=28
+  ->  Index Only Scan using wallet_id_currency_code_key on wallet w  (cost=0.15..8.17 rows=1 width=16) (actual time=0.010..0.010 rows=1 loops=1)
+        Index Cond: (id = '21d6ac52-b1eb-4b2f-a9e0-31646809eed7'::uuid)
+        Heap Fetches: 1
+        Buffers: shared hit=2
+  ->  Index Scan using ledger_account_wallet_id_key on ledger_account a  (cost=0.15..8.17 rows=1 width=32) (actual time=0.004..0.005 rows=1 loops=1)
+        Index Cond: (wallet_id = '21d6ac52-b1eb-4b2f-a9e0-31646809eed7'::uuid)
+        Buffers: shared hit=2
+  SubPlan 1
+    ->  Aggregate  (cost=74.65..74.66 rows=1 width=32) (actual time=0.247..0.247 rows=1 loops=1)
+          Buffers: shared hit=24
+          ->  Index Only Scan using posting_account on posting p  (cost=0.28..72.98 rows=669 width=8) (actual time=0.021..0.169 rows=2000 loops=1)
+                Index Cond: (account_id = a.id)
+                Heap Fetches: 510
+                Buffers: shared hit=24
+Planning:
+  Buffers: shared hit=36
+Planning Time: 0.370 ms
+Execution Time: 0.294 ms

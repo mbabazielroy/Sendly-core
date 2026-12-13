@@ -31,3 +31,7 @@ Read docs/phase5.md before changing financial admission. Preserve V1–V8. Never
 ## Phase 6
 
 Keep V8 and V9 benchmark ceilings reproducible. Use unique output directories. Never install scripts/projection.sql or experimental provider tables into the app. Run recovery6.py on an isolated cluster before changing scan, posting or claim semantics. Preserve denial checks and compare final database state. No identifiers or recordings with secrets in evidence.
+
+## Phase 7
+
+Preserve V1–V10. Exercise scripts/release7.py for policy or privilege changes. Keep threshold operator identities outside web credentials. Never commit .demo.env, dumps or unredacted session or provider data. Use a dedicated Compose project for demonstrations.

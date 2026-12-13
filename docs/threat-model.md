@@ -33,3 +33,7 @@ Threats include repeated fresh keys, stale scopes, operator collusion, investiga
 ## Phase 6
 
 A revoked investigator could strand work, a stale consumer could acknowledge a later attempt and another application node can lose session state. V9 checks current claim authority, the protocol lab fences every acknowledgement, and a lost session requires a new login. Cursor reads remain principal-bound. The service credential and unverified synthetic email remain material trust assumptions.
+
+## Phase 7
+
+V10 addresses stale revision reuse. A database administrator controls identity mapping and can alter DDL. The request credential still has sensitive account update permissions. Only isolated use is supported. See [residual risks](audit7.md).

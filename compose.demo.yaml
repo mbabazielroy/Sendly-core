@@ -1,0 +1,31 @@
+# Local-only overlay. Compose 2.24.4+ supports !override.
+services:
+  db:
+    networks: [storage]
+    ports: !reset []
+    restart: unless-stopped
+    cpus: 1
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U sendly -d sendly"]
+  app:
+    image: sendly-demo:local
+    networks: [storage, front]
+    ports: !override ["127.0.0.1:8180:8080"]
+    environment:
+      JAVA_TOOL_OPTIONS: "-Xmx256m"
+      SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE: "8"
+      SERVER_SHUTDOWN: graceful
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/actuator/health"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+    stop_grace_period: 40s
+    restart: unless-stopped
+    cpus: 1
+    mem_limit: 512m
+networks:
+  storage:
+    internal: true
+  front: {}

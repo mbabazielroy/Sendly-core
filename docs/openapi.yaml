@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Sendly Core simulation API
-  version: 0.6.0
+  version: 1.0.0-rc.1
   description: |
     Same-origin browser API. Use a cookie jar. Before each mutation obtain a token from GET /auth/csrf
     with the same session and send it as X-CSRF-TOKEN. Login replaces the session.

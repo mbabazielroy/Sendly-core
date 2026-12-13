@@ -38,3 +38,7 @@ Next implement compensating journal reversals, then scheduled reconciliation and
 ## Phase 6
 
 Partial. V9, revocation recovery, paginated instruction recovery, fencing, migration, restore, profiling, two-node and mixed-load probes verified locally. Transfer targets missed. See [evidence](phase6.md). Provider financial effects, online projections, live monitoring and shared sessions remain deferred.
+
+## Phase 7
+
+Local candidate branch prepared. See [results](phase7.md) and [raw evidence](verification7/). Public hosting, tags, licensing and release are withheld.

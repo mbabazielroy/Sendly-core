@@ -7,7 +7,7 @@ from recovery6 import oracle
 
 
 def experiment(c):
-    l.migrate(c, 1, 9)
+    l.migrate(c, 1, 10)
     l.modern = True
     pairs = []
     issuer = l.actor(c, True)
@@ -15,12 +15,12 @@ def experiment(c):
         owner = l.actor(c)
         x = l.wallet(c, owner)
         y = l.wallet(c, l.actor(c))
-        assert l.post(c, issuer, None, x, 8000)
+        assert l.post(c, issuer, None, x, 9500)
         pairs.append((owner, x, y))
     runs = []
     sustained = "--sustained" in sys.argv
     for clients in ((4, 1) if sustained else (1, 4, 16, 1)):
-        reps = 1250 if sustained and clients == 4 else 25
+        reps = 2000 if sustained and clients == 4 else 25
         for hot in (True, False):
             start = threading.Barrier(clients + 1)
             before = [l.balance(c, x) for _, x, _ in pairs]
@@ -61,7 +61,7 @@ def experiment(c):
                 )
                 assert l.balance(c, x) == before[i] - expected and l.balance(
                     c, y
-                ) == 8000 - l.balance(c, x)
+                ) == 9500 - l.balance(c, x)
             assert l.scan(c) == 0
             oracle(c)
             print(
@@ -81,7 +81,7 @@ def experiment(c):
                 )
             )
     (
-        l.root / "docs/evidence" / ("sustained.json" if sustained else "load.json")
+        l.root / "docs/verification7" / ("sustained.json" if sustained else "load.json")
     ).write_text(json.dumps(runs, indent=1) + "\n")
 
 

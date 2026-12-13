@@ -28,7 +28,7 @@ def setup():
 
 
 def migrate(c, lo, hi):
-    for p in sorted((root / "backend/src/main/resources/db/migration").glob("V*.sql")):
+    for p in sorted((root / "backend/src/main/resources/db/migration").glob("V*.sql"),key=lambda f:int(f.name.split("__")[0][1:])):
         if lo <= int(p.name.split("__")[0][1:]) <= hi:
             with c.transaction():
                 c.execute(p.read_text())

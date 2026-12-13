@@ -50,7 +50,7 @@ BEGIN
 END $$;
 GRANT SELECT ON proposal,proposal_result,risk_status,risk_event,spendable TO sendly_app;
 DO $$ BEGIN
- IF EXISTS(SELECT FROM pg_proc WHERE proname IN ('post_checked','compensate','advance_case','operational_control','set_budget') AND has_function_privilege('sendly_app',oid,'EXECUTE'))
+ IF EXISTS(SELECT FROM pg_proc WHERE proname IN ('post_checked','compensate','advance_case','operational_control','set_budget','request_threshold','approve_threshold') AND has_function_privilege('sendly_app',oid,'EXECUTE'))
  OR has_column_privilege('sendly_app','member','scopes','UPDATE')
  THEN RAISE EXCEPTION 'Unsafe governance permissions'; END IF;
 END $$;

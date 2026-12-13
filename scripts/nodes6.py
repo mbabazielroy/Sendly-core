@@ -86,7 +86,7 @@ def client():
 
 
 def exercise(c):
-    l.migrate(c, 1, 9)
+    l.migrate(c, 1, 10)
     for line in (
         (l.root / "scripts/runtime.sql")
         .read_text()

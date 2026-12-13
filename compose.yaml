@@ -3,7 +3,8 @@ services:
     user: "70:70"
     security_opt: ["no-new-privileges:true"]
     cap_drop: [ALL]
-    image: postgres:17-alpine@sha256:69bacad2d537e24ac7f3e54cf875c3f0c2e8a985a40db3f63d27ab777748cd67
+    image: sendly-db:lab
+    build: {context: ., dockerfile: Dockerfile.postgres}
     environment:
       POSTGRES_USER: sendly
       POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD}

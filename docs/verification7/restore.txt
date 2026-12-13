@@ -1,0 +1,2 @@
+SHA256 checked, history, policies, wallets and identities matched, oracle and scan clean
+journals 41 bytes 218192 backup with archive check seconds 0.6117178240019712 restore seconds 0.505850476998603
