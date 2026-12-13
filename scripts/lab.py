@@ -229,6 +229,7 @@ def phase4(c):
     for seed in [42, 780301, 20261213]:
         model(c, maker, seed)
     risk_checks(c, maker)
+    signals(c)
     failures(c)
     assert scan(c) == 0
     print("clean after experiments")
@@ -598,6 +599,101 @@ def risk_checks(c, checker):
         "insert into risk_policy(review_minor,reject_minor,velocity,lifetime) values(100000,9000000,10,'15 minutes')"
     )
     print("reservation model 50071 passed 100 steps")
+
+
+def signals(c):
+    issuer, reviewer = actor(c, True), actor(c, True)
+    customer = actor(c)
+    src = wallet(c, customer)
+    dest = wallet(c, actor(c))
+
+    def recorded(who, key):
+        return c.execute(
+            "select id,outcome,rules from instruction where actor=%s and client_key=%s",
+            (who, key),
+        ).fetchone()
+
+    def investigate(ref, action):
+        return query(
+            c,
+            "select review_risk(%s,0,%s,%s,%s,'synthetic')",
+            reviewer,
+            uid(),
+            ref,
+            action,
+        )
+
+    assert post(c, issuer, None, src, 95000)
+    # Two ordinary reversals aimed at the same destination give a deterministic R10 feature.
+    for _ in range(2):
+        j = post(c, issuer, None, dest, 7)
+        assert execute(c, b, approved(c, reviewer, j), uid())
+    tests = race(*[lambda d: post(d, customer, src, dest, 1) for _ in range(10)])
+    assert all(isinstance(r, uuid.UUID) for r in tests)
+    assert sorted(
+        int(row[0])
+        for row in c.execute(
+            "select features->>'minute' from instruction where actor=%s", (customer,)
+        )
+    ) == list(range(10))
+    key = uid()
+    assert post(c, customer, src, dest, 50000, key) is None
+    ref, outcome, rules = recorded(customer, key)
+    assert outcome == "REVIEW" and set(rules) == {
+        "R04",
+        "R05",
+        "R06",
+        "R08",
+        "R09",
+        "R10",
+    }, rules
+    investigate(ref, "CLAIM")
+    with c.transaction(force_rollback=True):
+        query(
+            c,
+            "select propose(%s,0,%s,'READ_ONLY','drill',null,null,null)",
+            issuer,
+            uid(),
+        )
+        try:
+            with c.transaction():
+                investigate(ref, "CONSUME")
+        except psycopg.Error as e:
+            assert e.sqlstate == "P4003"
+        else:
+            raise AssertionError("restricted consumption")
+    c.execute(
+        "update member set status='DISABLED',revision=revision+1 where id=%s",
+        (customer,),
+    )
+    reject("P3002", lambda: investigate(ref, "CONSUME"))
+    investigate(ref, "FALSE_POSITIVE")
+    investigate(ref, "RELEASE")
+    assert query(c, "select reserved from spendable where id=%s", src) == 0
+    for _ in range(7):
+        assert post(c, issuer, None, dest, 1)
+    key = uid()
+    assert post(c, issuer, None, dest, 100000, key) is None
+    ref, outcome, rules = recorded(issuer, key)
+    assert outcome == "REVIEW" and {"R02", "R03"}.issubset(rules)
+    reject(
+        "P3002",
+        lambda: query(
+            c, "select review_risk(%s,0,%s,%s,'CLAIM','self')", issuer, uid(), ref
+        ),
+    )
+    investigate(ref, "CLAIM")
+    assert investigate(ref, "CONSUME") == post(c, issuer, None, dest, 100000, key)
+    for _ in range(3):
+        key = uid()
+        assert post(c, issuer, None, dest, 9000000, key) is None
+        assert "R01" in recorded(issuer, key)[2]
+    key = uid()
+    assert post(c, issuer, None, dest, 1, key) is None
+    assert "R07" in recorded(issuer, key)[2]
+    print(
+        "R01-R10, serialized velocity, scope, revoked participant, false positive and gate regression passed"
+    )
 
 
 def failures(c):
