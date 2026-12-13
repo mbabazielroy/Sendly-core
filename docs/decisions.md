@@ -45,3 +45,10 @@ Only a controlled, least-privilege function writes accounting rows. A two-line j
 ## 011 · Locks and permanent replay
 
 Use READ COMMITTED, ordered row locks and a fresh statement after waiting. Keep permanent typed request fields and a unique key on the journal. This avoids a cache or expiring duplicate-prevention record. Serialization and optimistic alternatives, retry policy and scale trade-offs are described in [transactions](transactions.md).
+
+## Phase 4 decisions
+
+1. Append inverse journals under two independent administrator identities. Reject partial compensation until remaining-amount serialization is designed. This preserves evidence at the cost of unresolved cases.
+2. Serialize gross issuance by currency. Net caps would permit recycling. Full scans favor auditability over high-volume throughput.
+3. Coordinate through a shared admission row and a separate advisory scan lock. This keeps one service but needs spare pool capacity. Preserve historical reads and require evidence for reopening.
+4. Keep private Micrometer metrics and defer external collectors. See [alternatives, trade-offs and measurements](phase4.md).

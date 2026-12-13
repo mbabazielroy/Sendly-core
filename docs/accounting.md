@@ -79,4 +79,8 @@ V3 backfills existing wallets and installs the wallet insert trigger. Each journ
 | Authorized owner or issuer | Spring route and actor, DB role, revision and membership checks | Cross-account, stale actor and role tests |
 | Reserve equals obligations | Restricted posting shapes and immutable accounts | Per-currency totals in reconciliation |
 
-The operator can run `docker compose exec -T db psql -U sendly -v ON_ERROR_STOP=1 <scripts/reconcile.sql`. This reads a repeatable snapshot. Empty output means no listed discrepancy. Investigate exceptions and preserve evidence. No automatic repair, scheduler, external reserve verification or reversal implementation is included. Retain journal-linked events alongside the journal.
+The operator can run `docker compose exec -T db psql -U sendly -v ON_ERROR_STOP=1 <scripts/reconcile.sql`. This reads a repeatable snapshot. Empty output means no listed discrepancy. Investigate exceptions and preserve evidence. V6 adds scheduled checks. No automatic repair or external reserve verification. Retain journal-linked events alongside the journal.
+
+## Additional invariants from V5
+
+Each REVERSAL has one eligible original, one case and exactly the inverse lines in the same currency. Gross funding is never refunded. BLOCKED has no resolution journal. See [worked examples and enforcement](phase4.md) and [approval semantics](recovery-design.md).

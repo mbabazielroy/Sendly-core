@@ -19,3 +19,7 @@
 - Read docs/accounting.md and docs/transactions.md before changing SQL or financial API contracts. Preserve permanent keys, ordered locks and atomic journal, posting and audit commits.
 - Keep controller flags closed outside simulation. Require amount strings, CSRF and authenticated actors. Never add a direct balance update or a public posting endpoint.
 - Use disposable PostgreSQL for test trigger injection. Verify final state, actual blocking and least-privilege execution. Run scripts/reconcile.sql and retain failing seeds. Browser fixtures provision a test administrator in the isolated Docker database.
+
+## Financial recovery
+
+Read docs/recovery-design.md and docs/phase4.md before changing locks, policy or investigation flows. Require independent maker and checker, permanent original links, append-only evidence and gross usage including pre-upgrade history. Keep shared gate admission through commit. Keep history readable during restrictions. Test under scripts/runtime.sql grants. Run scripts/lab.py in an isolated local cluster. Never run destructive fault fixtures against shared data. Keep measured artifacts tied to their workload and distinguish injected exceptions from actual interruption.

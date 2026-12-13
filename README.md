@@ -4,6 +4,15 @@ A simulation-only wallet platform built with Java 21, Spring Boot 4.1.3, Spring 
 
 ![Simulated USD ledger activity](docs/images/ledger.png)
 
+## Financial recovery
+
+Use two separate synthetic ADMIN accounts. In Operations, request a full reversal using an original journal ID and reason. In the other session take review, approve and execute. Refresh both receipts, inspect gross usage and run reconciliation. A BLOCKED case is unresolved. Never edit balances or use real identities.
+
+- [Engineering report, architecture, metrics, acceptance matrix, recovery runbook and measured baseline](docs/phase4.md)
+- [Independent review](docs/phase3-review.md) and [accounting contract](docs/recovery-design.md)
+- [Technical walkthrough, 30 interview answers and exercises](docs/recovery-guide.md)
+- [Operations dashboard](docs/images/operations.png) and [mobile checks](docs/images/checks-mobile.png)
+
 ## Run the local lab
 
 Install JDK 21, Maven 3.9, Node 24 with npm, Docker Compose v2, OpenSSL and a POSIX shell. Use a disposable local PostgreSQL volume. Ports 5432 and 8080 bind to loopback. Keep the original DB_PASSWORD when upgrading an existing volume.
@@ -47,7 +56,7 @@ Health is at /actuator/health. GitHub Actions verifies migrations, tests, static
 
 Use [the local administrator procedure](SECURITY.md) for a synthetic identity. Create a wallet and expand Wallet ID. Choose Simulate funding, select the matching currency, paste the ID and review the exact amount. In another browser context register a second test user and create a wallet of that currency. Send a smaller amount using its wallet ID. Refresh the recipient dashboard and inspect the two receipts. No external deposit or transfer is made.
 
-The feature branch is stacked on PR #2 at ba3608e. V3 backfills all wallets. V4 restricts runtime reads to a receipt projection. Run provisioning after updating migrations or grants. Use separate, isolated databases for browser testing. Playwright uses Docker to provision a randomly named test administrator inside the disposable lab. Never run these fixtures against shared data. The Compose setup explicitly enables the ledger. Without the enable flag the posting and history controller stays disabled.
+See the Phase 4 report for branch history. V3 backfills all wallets. V4 restricts runtime reads to a receipt projection. Run provisioning after updating migrations or grants. Use separate, isolated databases for browser testing. Playwright uses Docker to provision a randomly named test administrator inside the disposable lab. Never run these fixtures against shared data. The Compose setup explicitly enables the ledger. Without the enable flag the posting and history controller stays disabled.
 
 - [Accounting specification, chart and invariants](docs/accounting.md)
 - [Lock ordering, failure modes and idempotency](docs/transactions.md)

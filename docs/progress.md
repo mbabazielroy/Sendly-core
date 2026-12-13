@@ -26,3 +26,7 @@ Stacked on PR #2 at ba3608e. Implemented [accounting](accounting.md), permanent 
 Local final implementation verification passed 29 Java, 6 frontend and 2 browser tests, SpotBugs, Docker startup and reconciliation on both lab databases. GitHub [implementation run 49038223707](https://github.com/mbabazielroy/Sendly-core/actions/runs/49038223707) passed on b65f054. The first browser attempt surfaced an input reset on insufficient funds. Keeping the form mounted resolved it. Explicit SQL copying and REVOKE fixed stale development grants after file replacement.
 
 Next implement compensating journal reversals, then scheduled reconciliation and simulated risk controls. Keep private to simulated environments. No performance claims.
+
+## Phase 4
+
+[Report and acceptance evidence](phase4.md). Local verification passed 35 Java, six Vitest and three Chromium tests, real PostgreSQL contention and interruption labs, migration comparison and a synthetic baseline. The first CI lab attempt lacked Python 3.12. The workflow now provisions it explicitly. Review before merging. Next address stranded cases, independent policy review and synthetic risk signals.

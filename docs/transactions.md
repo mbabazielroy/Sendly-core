@@ -54,3 +54,7 @@ The journal is also the idempotency record. There is no expiration or cleanup jo
 | Journal, posting, audit or deferred check fails | Roll back entire write. No success response. |
 | Connection lost or receipt fetch fails after commit | Outcome uncertain. Submit the same key and payload. The browser tests this across reload. |
 | Database owner compromise | Application guards are insufficient. Isolate credentials, preserve snapshots, investigate and reconcile. |
+
+## Recovery extension
+
+The Phase 3 sequence above now takes a shared gate immediately after the advisory key. Reversal additionally locks the case before members. Issuance locks currency last. See [global order](recovery-design.md). A BLOCKED result reserves a case execution key even though it has no journal. Reuse that key. See [failure experiments](phase4.md).

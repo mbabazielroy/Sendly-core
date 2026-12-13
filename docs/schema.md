@@ -49,3 +49,7 @@ erDiagram
 - [Runtime grants](../scripts/runtime.sql) restrict column writes. The migration owner is required separately. Upgrade by forward migration after a tested backup. The previous application cannot enforce V2 ownership, so avoid reverting to it against populated data.
 
 See [V3 and V4 ledger schema and ER diagram](accounting.md). The runtime has no direct read or mutation grants on journal, posting or ledger_account.
+
+## V5 and V6
+
+[ER diagram](phase4.md) and [state machine](recovery-design.md). The nullable journal.original and journal.recovery are individually unique. Rejected cases release the live-case slot. case_event retains prior decisions. issuance_policy versions remain immutable. financial_gate and issuance_lock serialize admission and gross usage. reconciliation_run owns finding rows with investigation notes. Apply runtime.sql after upgrading.
