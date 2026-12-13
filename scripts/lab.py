@@ -894,6 +894,24 @@ def benchmark(c):
     assert scan(c) == 0
     records.append(sample("reconcile", lambda d: scan(d), 10))
     assert scan(c) == 0
+
+    def assess_reject(conn):
+        assert post(conn, b, None, dest, 9000000, cur="EUR") is None
+
+    def reserve(conn):
+        assert post(conn, owner, src, dest, 100, cur="EUR") is None
+
+    for _ in range(5):
+        assess_reject(c)
+    records.append(sample("risk-reject", assess_reject, 100))
+    c.execute(
+        "insert into risk_policy(review_minor,reject_minor,velocity,lifetime) values(100,9000000,10,'15 minutes')"
+    )
+    for _ in range(5):
+        reserve(c)
+    records.append(sample("risk-and-reserve", reserve, 100))
+    assert query(c, "select reserved from spendable where id=%s", src) == 10500
+    assert scan(c) == 0
     output = dict(
         postgres=query(c, "show server_version"),
         python=platform.python_version(),

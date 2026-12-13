@@ -1,0 +1,141 @@
+{
+  "postgres": "17.12",
+  "python": "3.12.14",
+  "psycopg": "3.3.10",
+  "machine": "x86_64",
+  "journals": 2516,
+  "measurements": [
+    {
+      "label": "balance-100",
+      "samples": 200,
+      "threads": 1,
+      "seconds": 0.0903,
+      "completed": 200,
+      "errors": 0,
+      "median_ms": 0.331,
+      "p95_ms": 0.98,
+      "p99_ms": 2.178,
+      "per_second": 2213.64
+    },
+    {
+      "label": "transfer-100",
+      "samples": 100,
+      "threads": 1,
+      "seconds": 0.6523,
+      "completed": 100,
+      "errors": 0,
+      "median_ms": 4.936,
+      "p95_ms": 11.465,
+      "p99_ms": 32.46,
+      "per_second": 153.3
+    },
+    {
+      "label": "balance-500",
+      "samples": 200,
+      "threads": 1,
+      "seconds": 0.0927,
+      "completed": 200,
+      "errors": 0,
+      "median_ms": 0.397,
+      "p95_ms": 0.76,
+      "p99_ms": 1.02,
+      "per_second": 2158.59
+    },
+    {
+      "label": "transfer-500",
+      "samples": 100,
+      "threads": 1,
+      "seconds": 0.5915,
+      "completed": 100,
+      "errors": 0,
+      "median_ms": 5.277,
+      "p95_ms": 9.849,
+      "p99_ms": 12.75,
+      "per_second": 169.07
+    },
+    {
+      "label": "balance-2000",
+      "samples": 200,
+      "threads": 1,
+      "seconds": 0.49,
+      "completed": 200,
+      "errors": 0,
+      "median_ms": 0.865,
+      "p95_ms": 3.015,
+      "p99_ms": 9.11,
+      "per_second": 408.18
+    },
+    {
+      "label": "transfer-2000",
+      "samples": 100,
+      "threads": 1,
+      "seconds": 1.2084,
+      "completed": 100,
+      "errors": 0,
+      "median_ms": 11.225,
+      "p95_ms": 20.914,
+      "p99_ms": 27.475,
+      "per_second": 82.76
+    },
+    {
+      "label": "concurrent transfers",
+      "samples": 200,
+      "threads": 4,
+      "seconds": 2.8299,
+      "completed": 200,
+      "errors": 0,
+      "median_ms": 49.875,
+      "p95_ms": 91.588,
+      "p99_ms": 337.183,
+      "per_second": 70.67
+    },
+    {
+      "label": "reverse",
+      "samples": 100,
+      "threads": 1,
+      "seconds": 1.0047,
+      "completed": 100,
+      "errors": 0,
+      "median_ms": 9.478,
+      "p95_ms": 16.7,
+      "p99_ms": 20.455,
+      "per_second": 99.53
+    },
+    {
+      "label": "reconcile",
+      "samples": 10,
+      "threads": 1,
+      "seconds": 3.7855,
+      "completed": 10,
+      "errors": 0,
+      "median_ms": 346.643,
+      "p95_ms": null,
+      "p99_ms": null,
+      "per_second": 2.64
+    },
+    {
+      "label": "risk-reject",
+      "samples": 100,
+      "threads": 1,
+      "seconds": 0.575,
+      "completed": 100,
+      "errors": 0,
+      "median_ms": 3.857,
+      "p95_ms": 27.671,
+      "p99_ms": 33.791,
+      "per_second": 173.93
+    },
+    {
+      "label": "risk-and-reserve",
+      "samples": 100,
+      "threads": 1,
+      "seconds": 1.4227,
+      "completed": 100,
+      "errors": 0,
+      "median_ms": 8.723,
+      "p95_ms": 42.982,
+      "p99_ms": 46.214,
+      "per_second": 70.29
+    }
+  ]
+}
