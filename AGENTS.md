@@ -13,3 +13,9 @@
 - Require Spring Security and server-derived owners. Preserve CSRF, lifecycle checks and revision revocation. Never include DTOs, passwords, tokens or cookies in diagnostics.
 - Update docs/openapi.yaml alongside routes. Add successful and negative PostgreSQL tests, including contention for uniqueness changes. Keep the Playwright journey passing using normal credentials and browser CSRF.
 - Run SpotBugs, npm audit, TypeScript, Vitest, image smoke checks and Chromium. Record dependency scanner scope. An automated accessibility scan cannot certify accessibility.
+
+## Ledger
+
+- Read docs/accounting.md and docs/transactions.md before changing SQL or financial API contracts. Preserve permanent keys, ordered locks and atomic journal, posting and audit commits.
+- Keep controller flags closed outside simulation. Require amount strings, CSRF and authenticated actors. Never add a direct balance update or a public posting endpoint.
+- Use disposable PostgreSQL for test trigger injection. Verify final state, actual blocking and least-privilege execution. Run scripts/reconcile.sql and retain failing seeds. Browser fixtures provision a test administrator in the isolated Docker database.

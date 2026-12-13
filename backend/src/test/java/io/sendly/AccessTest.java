@@ -119,6 +119,8 @@ class AccessTest {
 
     @Test
     void csrfOriginAndAuthenticationRequired() throws Exception {
+        http.perform(post(AUTH + "login").content("x".repeat(8193)))
+                .andExpect(status().isPayloadTooLarge());
         http.perform(get(W)).andExpect(status().isUnauthorized());
         http.perform(post(AUTH + "register")).andExpect(status().isForbidden());
         http.perform(get(AUTH + "csrf").header("Origin", "https://example.test"))
@@ -191,7 +193,7 @@ class AccessTest {
         assertThat(
                         db.queryForObject(
                                 "select count(*) from security_event where target=? and"
-                                    + " action='WALLET_ACCESS_DENIED'",
+                                        + " action='WALLET_ACCESS_DENIED'",
                                 Integer.class,
                                 UUID.fromString(id)))
                 .isEqualTo(1);
@@ -229,7 +231,7 @@ class AccessTest {
                         () ->
                                 db.update(
                                         "insert into wallet(owner_id,currency_code) values"
-                                            + " (gen_random_uuid(), 'USD')"))
+                                                + " (gen_random_uuid(), 'USD')"))
                 .isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class)
                 .hasMessageContaining("wallet_owner_id_fkey");
         register(email);
@@ -253,7 +255,7 @@ class AccessTest {
         assertThat(
                         db.queryForObject(
                                 "select action from security_event where request_id=? and actor is"
-                                    + " null and target is null",
+                                        + " null and target is null",
                                 String.class,
                                 UUID.fromString(requestId)))
                 .isEqualTo("LOGIN_FAILED");
@@ -279,6 +281,75 @@ class AccessTest {
                                 }));
             assertThat(List.of(results.get(0).get(), results.get(1).get()))
                     .containsExactlyInAnyOrder(201, 409);
+            assertThat(
+                            db.queryForObject(
+                                    "select count(*) from wallet w join member m on m.id=w.owner_id"
+                                        + " where email=?",
+                                    Integer.class,
+                                    email))
+                    .isEqualTo(1);
         }
+    }
+
+    @Test
+    void financialEndpointsAreScopedAndReplaySafe() throws Exception {
+        register(email);
+        String be = "b" + email, ce = "c" + email, ae = "admin" + email;
+        register(be);
+        register(ce);
+        register(ae);
+        db.update("update member set role='ADMIN' where email=?", ae);
+        var user = login(email);
+        var second = login(be);
+        var outsider = login(ce);
+        var admin = login(ae);
+        var x = create(user);
+        var y = create(second);
+        var key = UUID.randomUUID().toString();
+        var header = "Idempotency-Key";
+        var funding = API + "/admin/funding";
+        var transfer = API + "/transfers";
+        var history = API + "/transactions";
+        var credit =
+                "{\"destination\":\"" + x + "\",\"currency\":\"USD\",\"amountMinor\":\"1200\"}";
+        send(user, post(funding).header(header, key), credit).andExpect(status().isForbidden());
+        http.perform(
+                        post(funding)
+                                .session(admin)
+                                .header(header, key)
+                                .contentType("application/json")
+                                .content(credit))
+                .andExpect(status().isForbidden());
+        send(admin, post(funding).header(header, key), credit).andExpect(status().isOk());
+        var body = credit.replace(x, y).replace("{", "{\"source\":\"" + x + "\",");
+        send(user, post(transfer), body).andExpect(status().isBadRequest());
+        send(outsider, post(transfer).header(header, key), body).andExpect(status().isNotFound());
+        for (String invalid :
+                List.of(
+                        body.replace("\"1200\"", "1200"),
+                        body.replace("}", ",\"actor\":\"x\"}"),
+                        body.replace("1200", "00")))
+            send(user, post(transfer).header(header, key), invalid)
+                    .andExpect(status().isBadRequest());
+        String first =
+                send(user, post(transfer).header(header, key), body)
+                        .andExpect(status().isOk())
+                        .andExpect(jsonPath("$.amountMinor").value("1200"))
+                        .andReturn()
+                        .getResponse()
+                        .getContentAsString();
+        String id = JsonPath.read(first, "$.id");
+        send(user, post(transfer).header(header, key), body).andExpect(content().json(first));
+        send(user, post(transfer).header(header, key), body.replace("1200", "1"))
+                .andExpect(status().isConflict());
+        http.perform(get(history + "/" + id).session(second)).andExpect(status().isOk());
+        http.perform(get(history + "/" + id).session(outsider)).andExpect(status().isNotFound());
+        http.perform(get(history).session(outsider)).andExpect(content().json("[]"));
+        http.perform(get(history + "?size=1").session(user))
+                .andExpect(jsonPath("$.length()").value(1));
+        http.perform(get(W + "/" + y).session(second))
+                .andExpect(jsonPath("$.balanceMinor").value("1200"));
+        http.perform(get(W + "/" + x).session(user))
+                .andExpect(jsonPath("$.balanceMinor").value("0"));
     }
 }

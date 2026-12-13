@@ -1,3 +1,4 @@
+import { Activity } from "./Activity"
 import { useEffect, useRef, useState, type FormEvent } from "react"
 import { createRoot } from "react-dom/client"
 import {
@@ -307,6 +308,7 @@ function App() {
                   </article>
                 ))}
               </div>
+              <Activity member={user} currencies={currencies} wallets={wallets} reload={load} expire={clear}/>
               <h2 className="sub">Supported currencies</h2>
               <article className="table">
                 <table>
