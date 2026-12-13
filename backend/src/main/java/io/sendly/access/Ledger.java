@@ -76,7 +76,7 @@ class Ledger {
             String state =
                     db.queryForObject(
                             "select state from risk_status where actor=? and kind=? and"
-                                + " client_key=?",
+                                    + " client_key=?",
                             String.class,
                             actor.id(),
                             kind.name(),
@@ -128,12 +128,18 @@ order by posted_at desc,j.id limit ? offset ?
                 .orElseThrow(() -> new Failure(404, "NOT_FOUND"));
     }
 
-    List<Map<String, Object>> instructions(Actor actor) {
+    List<Map<String, Object>> instructions(Actor actor, UUID before, boolean pending) {
         return db.queryForList(
                 """
-                select id,kind,currency,amount::text,state,expires,journal_id,destination,evaluated
-                from risk_status where actor=? order by evaluated desc limit 50
-                """,
+select id,kind,currency,amount::text,state,expires,journal_id,destination,evaluated
+from risk_status where actor=? and (not ? or state in ('PENDING','ASSIGNED'))
+and (?::uuid is null or (evaluated,id)<(select evaluated,id from risk_status where id=? and actor=?))
+order by evaluated desc,id desc limit 50
+""",
+                actor.id(),
+                pending,
+                before,
+                before,
                 actor.id());
     }
 }

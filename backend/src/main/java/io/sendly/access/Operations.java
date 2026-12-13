@@ -179,7 +179,8 @@ class Operations {
             @NotBlank @Size(max = 500) String note) {}
 
     @GetMapping("/queue")
-    Map<String, Object> queue(@AuthenticationPrincipal Actor actor) {
+    Map<String, Object> queue(
+            @AuthenticationPrincipal Actor actor, @RequestParam(required = false) UUID before) {
         requireScope(actor, "RISK");
         return Map.of(
                 "alerts",
@@ -187,8 +188,11 @@ class Operations {
                         """
 select id,actor,kind,source,destination,currency,amount::text,evaluated,expires,policy,features::text,
 array_to_string(rules,', ') reasons,outcome,investigator,state,journal_id from risk_status
-where outcome<>'ALLOW' order by evaluated desc limit 100
-"""),
+where outcome<>'ALLOW' and (?::uuid is null or (evaluated,id)<(select evaluated,id from risk_status where id=? and outcome<>'ALLOW'))
+order by evaluated desc,id desc limit 100
+""",
+                        before,
+                        before),
                 "events",
                 db.queryForList("select * from risk_event order by id desc limit 300"));
     }
@@ -197,7 +201,7 @@ where outcome<>'ALLOW' order by evaluated desc limit 100
         if (!Boolean.TRUE.equals(
                 db.queryForObject(
                         "select exists(select from member where id=? and revision=? and"
-                            + " ?=any(scopes) and status='ACTIVE' and role='ADMIN')",
+                                + " ?=any(scopes) and status='ACTIVE' and role='ADMIN')",
                         Boolean.class,
                         actor.id(),
                         actor.revision(),

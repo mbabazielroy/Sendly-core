@@ -184,6 +184,11 @@ def exercise(c):
     )
     pending = a("instructions")
     assert pending == b("instructions") and len(pending) == 2
+    assert a("instructions?pending=true") == pending[:1]
+    assert b("instructions?before=" + pending[0]["id"]) == pending[1:]
+    assert a("instructions?before=" + str(l.uid())) == []
+    a("admin/operations/queue", status=403)
+    print("Pending filter, exclusive cursor, unknown cursor and queue scope checked")
     processes[0].kill()
     processes[0].wait()
     a("instructions", status=503)

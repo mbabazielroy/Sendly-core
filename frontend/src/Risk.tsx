@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react"
+import { useEffect, useRef, useState, type FormEvent } from "react"
 import { api } from "./api"
 type Item = {
   id: string
@@ -61,7 +61,7 @@ export function Review({ member, policy = false }: { member: string; policy?: bo
     [busy, setBusy] = useState(false),
     [message, setMessage] = useState("")
   const path = root + (policy ? "proposals" : "queue")
-  async function run(body?: object) {
+  async function run(body?: object, before?: string) {
     setBusy(true)
     setError("")
     setMessage("")
@@ -71,7 +71,7 @@ export function Review({ member, policy = false }: { member: string; policy?: bo
         setMessage("Decision recorded.")
       }
       if (policy) setChanges(await api(path))
-      else setQueue(await api(path))
+      else setQueue(await api(path + (before ? "?before=" + before : "")))
     } catch (e) {
       setError((e as Error).message)
     } finally {
@@ -187,6 +187,10 @@ export function Review({ member, policy = false }: { member: string; policy?: bo
                 )}
               </article>
             ))}
+        {!policy && queue?.alerts.length === 100 && (
+          <button type="button" onClick={() => void run(undefined, queue.alerts[99].id)}>Older alerts</button>
+        )}
+        {!policy && <small>Reload queue returns to newest alerts. Notes show only the latest 300 events across all alerts.</small>}
         {!busy && !error && (policy ? changes.length === 0 : queue?.alerts.length === 0) && (
           <p>Queue is empty.</p>
         )}
@@ -197,20 +201,27 @@ export function Review({ member, policy = false }: { member: string; policy?: bo
 export function Instructions() {
   const [items, setItems] = useState<Item[]>(),
     [error, setError] = useState("")
+  const [pending, setPending] = useState(false)
+  const request = useRef(0)
+  async function load(filter: boolean, before?: string) {
+    const current = ++request.current
+    setPending(filter)
+    setError("")
+    setItems(undefined)
+    try {
+      const rows = await api<Item[]>("/instructions?pending=" + filter + (before ? "&before=" + before : ""))
+      if (current === request.current) setItems(rows)
+    } catch (e) {
+      if (current === request.current) setError((e as Error).message)
+    }
+  }
   return (
-    <details
-      className="instructions"
-      onToggle={(e) => {
-        if (e.currentTarget.open) {
-          setError("")
-          setItems(undefined)
-          api<Item[]>("/instructions")
-            .then(setItems)
-            .catch((e) => setError(e.message))
-        }
-      }}
-    >
+    <details className="instructions" onToggle={(e) => {
+      if (e.currentTarget.open) void load(false)
+    }}>
       <summary>Instruction status and holds</summary>
+      <button type="button" onClick={() => void load(false)}>Latest instructions</button>
+      <button type="button" aria-pressed={pending} onClick={() => void load(true)}>Pending reviews only</button>
       {error ? (
         <p role="alert">{error}</p>
       ) : !items ? (
@@ -228,6 +239,7 @@ export function Instructions() {
           </p>
         ))
       )}
+      {items?.length === 50 && <button type="button" onClick={() => void load(pending, items[49].id)}>Older instructions</button>}
     </details>
   )
 }
