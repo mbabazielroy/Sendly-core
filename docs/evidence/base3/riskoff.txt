@@ -1,0 +1,39 @@
+Hash Left Join  (cost=148.36..356.26 rows=1198 width=464) (actual time=5.143..5.149 rows=0 loops=1)
+  Hash Cond: ((i.actor = j.actor) AND (i.kind = j.category) AND (i.client_key = j.client_key))
+  Filter: ((j.id IS NOT NULL) <> (COALESCE(e.action, CASE WHEN (i.outcome = 'ALLOW'::text) THEN 'POSTED'::text WHEN (i.outcome = 'REJECT'::text) THEN 'REJECTED'::text WHEN (i.expires <= statement_timestamp()) THEN 'EXPIRED'::text WHEN (a.actor IS NOT NULL) THEN 'ASSIGNED'::text ELSE 'PENDING'::text END) = ANY ('{POSTED,CONSUME}'::text[])))
+  Rows Removed by Filter: 2405
+  Buffers: shared hit=192
+  ->  Hash Left Join  (cost=23.94..200.96 rows=2396 width=448) (actual time=0.042..3.920 rows=2405 loops=1)
+        Hash Cond: (i.id = e.decision)
+        Buffers: shared hit=139
+        ->  Hash Left Join  (cost=9.52..177.49 rows=2396 width=416) (actual time=0.027..3.581 rows=2405 loops=1)
+              Hash Cond: (i.id = a.decision)
+              Buffers: shared hit=137
+              ->  Seq Scan on instruction i  (cost=0.00..158.96 rows=2396 width=400) (actual time=0.008..0.290 rows=2405 loops=1)
+                    Buffers: shared hit=135
+              ->  Hash  (cost=9.50..9.50 rows=2 width=32) (actual time=0.013..0.015 rows=1 loops=1)
+                    Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                    Buffers: shared hit=2
+                    ->  Bitmap Heap Scan on risk_event a  (cost=4.16..9.50 rows=2 width=32) (actual time=0.009..0.010 rows=1 loops=1)
+                          Recheck Cond: (action = 'CLAIM'::text)
+                          Heap Blocks: exact=1
+                          Buffers: shared hit=2
+                          ->  Bitmap Index Scan on assigned_once  (cost=0.00..4.15 rows=2 width=0) (actual time=0.005..0.005 rows=1 loops=1)
+                                Buffers: shared hit=1
+        ->  Hash  (cost=14.34..14.34 rows=7 width=48) (actual time=0.007..0.008 rows=1 loops=1)
+              Buckets: 1024  Batches: 1  Memory Usage: 9kB
+              Buffers: shared hit=2
+              ->  Bitmap Heap Scan on risk_event e  (cost=4.18..14.34 rows=7 width=48) (actual time=0.003..0.004 rows=1 loops=1)
+                    Recheck Cond: (action = ANY ('{RELEASE,CONSUME,EXPIRE}'::text[]))
+                    Heap Blocks: exact=1
+                    Buffers: shared hit=2
+                    ->  Bitmap Index Scan on resolve_once  (cost=0.00..4.18 rows=7 width=0) (actual time=0.002..0.002 rows=1 loops=1)
+                          Buffers: shared hit=1
+  ->  Hash  (cost=78.97..78.97 rows=2597 width=56) (actual time=0.680..0.680 rows=2516 loops=1)
+        Buckets: 4096  Batches: 1  Memory Usage: 251kB
+        Buffers: shared hit=53
+        ->  Seq Scan on journal j  (cost=0.00..78.97 rows=2597 width=56) (actual time=0.005..0.258 rows=2516 loops=1)
+              Buffers: shared hit=53
+Settings: jit = 'off'
+Planning Time: 0.457 ms
+Execution Time: 5.323 ms
