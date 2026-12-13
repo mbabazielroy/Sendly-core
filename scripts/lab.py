@@ -926,4 +926,5 @@ def benchmark(c):
     print(json.dumps(output))
 
 
-run()
+if __name__ == "__main__":
+    run()

@@ -53,6 +53,7 @@ jobs:
           python3.12 -m venv "$RUNNER_TEMP/lab"
           "$RUNNER_TEMP/lab/bin/pip" install --only-binary=:all: --require-hashes -r scripts/lab-requirements.txt
           "$RUNNER_TEMP/lab/bin/python" scripts/lab.py
+          "$RUNNER_TEMP/lab/bin/python" scripts/provider_lab.py
       - run: npx playwright install --with-deps chromium && npm run e2e
         env:
           PG_CONTAINER: ${{ job.services.postgres.id }}
