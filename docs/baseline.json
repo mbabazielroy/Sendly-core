@@ -1,0 +1,117 @@
+{
+  "postgres": "17.12",
+  "python": "3.12.14",
+  "psycopg": "3.3.10",
+  "machine": "x86_64",
+  "journals": 2516,
+  "measurements": [
+    {
+      "label": "balance-100",
+      "samples": 200,
+      "threads": 1,
+      "seconds": 0.0555,
+      "completed": 200,
+      "errors": 0,
+      "median_ms": 0.241,
+      "p95_ms": 0.451,
+      "p99_ms": 0.8,
+      "per_second": 3602.23
+    },
+    {
+      "label": "transfer-100",
+      "samples": 100,
+      "threads": 1,
+      "seconds": 0.3475,
+      "completed": 100,
+      "errors": 0,
+      "median_ms": 3.088,
+      "p95_ms": 6.187,
+      "p99_ms": 8.009,
+      "per_second": 287.74
+    },
+    {
+      "label": "balance-500",
+      "samples": 200,
+      "threads": 1,
+      "seconds": 0.0687,
+      "completed": 200,
+      "errors": 0,
+      "median_ms": 0.331,
+      "p95_ms": 0.402,
+      "p99_ms": 0.508,
+      "per_second": 2911.08
+    },
+    {
+      "label": "transfer-500",
+      "samples": 100,
+      "threads": 1,
+      "seconds": 0.397,
+      "completed": 100,
+      "errors": 0,
+      "median_ms": 3.599,
+      "p95_ms": 5.905,
+      "p99_ms": 7.738,
+      "per_second": 251.91
+    },
+    {
+      "label": "balance-2000",
+      "samples": 200,
+      "threads": 1,
+      "seconds": 0.1291,
+      "completed": 200,
+      "errors": 0,
+      "median_ms": 0.548,
+      "p95_ms": 1.111,
+      "p99_ms": 2.286,
+      "per_second": 1549.45
+    },
+    {
+      "label": "transfer-2000",
+      "samples": 100,
+      "threads": 1,
+      "seconds": 0.9312,
+      "completed": 100,
+      "errors": 0,
+      "median_ms": 8.277,
+      "p95_ms": 12.602,
+      "p99_ms": 29.394,
+      "per_second": 107.39
+    },
+    {
+      "label": "concurrent transfers",
+      "samples": 200,
+      "threads": 4,
+      "seconds": 1.4303,
+      "completed": 200,
+      "errors": 0,
+      "median_ms": 25.165,
+      "p95_ms": 39.227,
+      "p99_ms": 80.4,
+      "per_second": 139.83
+    },
+    {
+      "label": "reverse",
+      "samples": 100,
+      "threads": 1,
+      "seconds": 0.7045,
+      "completed": 100,
+      "errors": 0,
+      "median_ms": 6.812,
+      "p95_ms": 8.982,
+      "p99_ms": 10.75,
+      "per_second": 141.94
+    },
+    {
+      "label": "reconcile",
+      "samples": 10,
+      "threads": 1,
+      "seconds": 0.2811,
+      "completed": 10,
+      "errors": 0,
+      "median_ms": 20.865,
+      "p95_ms": null,
+      "p99_ms": null,
+      "per_second": 35.58
+    }
+  ]
+}

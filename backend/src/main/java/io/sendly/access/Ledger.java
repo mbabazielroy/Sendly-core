@@ -6,11 +6,7 @@ import io.sendly.ledger.Money;
 
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.PlatformTransactionManager;
-import org.springframework.transaction.TransactionDefinition;
-import org.springframework.transaction.support.TransactionTemplate;
 
-import java.sql.SQLException;
 import java.time.Instant;
 import java.util.*;
 
@@ -29,11 +25,17 @@ class Ledger {
             String currency,
             String amountMinor,
             Instant postedAt,
-            UUID requestId, UUID original,UUID reversedBy) {}
+            UUID requestId,
+            UUID original,
+            UUID reversedBy) {}
 
     private final JdbcTemplate db;
     private final FinancialWork work;
-    Ledger(JdbcTemplate db,FinancialWork work) {this.db=db;this.work=work;}
+
+    Ledger(JdbcTemplate db, FinancialWork work) {
+        this.db = db;
+        this.work = work;
+    }
 
     UUID post(
             Actor actor,
@@ -53,21 +55,34 @@ class Ledger {
                 || amount.minor() > (kind == Operation.FUND ? 10_000_000L : 1_000_000_000L))
             throw new Failure(400, "INVALID_OPERATION");
 
-        return work.post(kind.name(),request,()->db.queryForObject(
-            "select post_simulation(?,?,?,?,?,?,?,?,?)",UUID.class,actor.id(),actor.revision(),kind.name(),
-            key,request,source,destination,amount.currency().name(),amount.minor()));
+        return work.post(
+                kind.name(),
+                request,
+                () ->
+                        db.queryForObject(
+                                "select post_simulation(?,?,?,?,?,?,?,?,?)",
+                                UUID.class,
+                                actor.id(),
+                                actor.revision(),
+                                kind.name(),
+                                key,
+                                request,
+                                source,
+                                destination,
+                                amount.currency().name(),
+                                amount.minor()));
     }
 
     List<Receipt> history(Actor actor, UUID id, int page, int size) {
         if (page < 0 || size < 1 || size > 50) throw new Failure(400, "INVALID_PAGE");
         return db.query(
                 """
-                select j.id,category,source,destination,currency,amount,posted_at,request_id,original,reversed_by
-                from receipt j where (j.actor=? or exists(
-                  select from wallet w where w.id in(j.source,j.destination) and w.owner_id=?))
-                  and (?::uuid is null or j.id=?)
-                order by posted_at desc,j.id limit ? offset ?
-                """,
+select j.id,category,source,destination,currency,amount,posted_at,request_id,original,reversed_by
+from receipt j where (j.actor=? or exists(
+  select from wallet w where w.id in(j.source,j.destination) and w.owner_id=?))
+  and (?::uuid is null or j.id=?)
+order by posted_at desc,j.id limit ? offset ?
+""",
                 (r, n) ->
                         new Receipt(
                                 r.getObject(1, UUID.class),
@@ -77,7 +92,9 @@ class Ledger {
                                 r.getString(5),
                                 r.getString(6),
                                 r.getTimestamp(7).toInstant(),
-                                r.getObject(8, UUID.class),r.getObject(9,UUID.class),r.getObject(10,UUID.class)),
+                                r.getObject(8, UUID.class),
+                                r.getObject(9, UUID.class),
+                                r.getObject(10, UUID.class)),
                 actor.id(),
                 actor.id(),
                 id,
