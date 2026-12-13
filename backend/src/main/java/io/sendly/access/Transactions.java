@@ -81,7 +81,10 @@ class Transactions {
     }
 
     @GetMapping("/instructions")
-    List<Map<String, Object>> instructions(@AuthenticationPrincipal Actor a) {
-        return ledger.instructions(a);
+    List<Map<String, Object>> instructions(
+            @AuthenticationPrincipal Actor a,
+            @RequestParam(required = false) UUID before,
+            @RequestParam(defaultValue = "false") boolean pending) {
+        return ledger.instructions(a, before, pending);
     }
 }

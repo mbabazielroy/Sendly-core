@@ -1,0 +1,10 @@
+Two healthy nodes, independent logins, duplicate funding returned same receipt and one journal
+Pending filter, exclusive cursor, unknown cursor and queue scope checked
+Foreign cursor empty. Four blocked PostgreSQL sessions and six outstanding reads, all recovered.
+ Duration: 2 s
+ jdk.ThreadPark                             24           913
+ jdk.ExecutionSample                        20           214
+ jdk.SocketRead                              4           168
+ jdk.GarbageCollection                       1            23
+ jdk.JavaMonitorEnter                        0             0
+Killed node returned 503, survivor and new login recovered hold, scope revocation returned two 401s, scan and oracle clean

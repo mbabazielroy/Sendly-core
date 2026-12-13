@@ -191,7 +191,7 @@ def phase4(c):
     global modern, b
     migrate(c, 5, 6)
     snapshot = c.execute("select * from journal order by id").fetchall()
-    migrate(c, 7, 999)
+    migrate(c, 7, int(os.getenv("LAB_VERSION","999")))
     assert snapshot == c.execute("select * from journal order by id").fetchall()
     modern = True
     b = actor(c, True)
@@ -881,7 +881,7 @@ def kill_app(c, ref):
                 "select balance,reserved,available from spendable where id=%s", (src,)
             ).fetchone() == (89890, 110, 89780)
             assert scan(c) == 0
-            (root / "docs/api-timing.json").write_text(
+            (root / "docs/evidence/api-timing.json").write_text(
                 json.dumps(report, indent=2) + "\n"
             )
             print("API balance, reservation and reconciliation verified")
@@ -970,8 +970,12 @@ def benchmark(c):
             action,
         )
 
+    out=root/"docs"/"evidence"/os.environ.get("RUN","latest")
+    out.mkdir(parents=True, exist_ok=True)
     def transfer(conn=c):
-        return post(conn, owner, src, dest, 1, cur="EUR")
+        result=post(conn, owner, src, dest, 1, cur="EUR")
+        assert result is not None
+        return result
 
     def sample(label, fn, n, workers=1):
         def batch(conn, reps):
@@ -997,6 +1001,7 @@ def benchmark(c):
                 times = sum(pool.map(thread_job, range(workers)), [])
         sec = time.perf_counter() - start
         assert len(times) == n
+        (out/(label+".json")).write_text(json.dumps(times)+"\n")
         times.sort()
         pct = lambda q: round(times[(n * q - 1) // 100], 3) if n >= 100 else None
         return dict(
@@ -1013,9 +1018,11 @@ def benchmark(c):
         )
 
     records = []
+    warm=time.perf_counter()
     for _ in range(12):
         transfer()
         balance(c, src)
+    warm=time.perf_counter()-warm
     for target in [100, 500, 2000]:
         size = query(
             c,
@@ -1029,7 +1036,7 @@ def benchmark(c):
             "explain (analyze,buffers) select balance from wallet_balance where id=%s",
             (src,),
         ).fetchall()
-        (root / "docs" / f"risk-plan-{target}.txt").write_text(
+        (out / f"risk-plan-{target}.txt").write_text(
             "\n".join(line[0] for line in plan) + "\n"
         )
         records.append(sample("balance-" + str(target), lambda d: balance(d, src), 200))
@@ -1047,6 +1054,15 @@ def benchmark(c):
     records.append(sample("reconcile", lambda d: scan(d), 10))
     assert scan(c) == 0
 
+    for label,sql in [("full","select * from accounting_fault"),("legacy","select * from ledger_fault"),("risk","select * from risk_status where (journal_id is not null)<>(state in ('POSTED','CONSUME'))"),("reserve","select * from spendable where available<0")]:
+        for jit in ("on","off"):
+            c.execute("set jit="+jit)
+            plan=c.execute("explain(analyze,buffers,settings) "+sql).fetchall()
+            (out/(label+jit+".txt")).write_text("\n".join(row[0].rstrip() for row in plan)+"\n")
+    c.execute("reset jit")
+    if os.getenv("PROFILE_RULES"):
+        from rules6 import profile
+        profile(c,out)
     def assess_reject(conn):
         assert post(conn, b, None, dest, 9000000, cur="EUR") is None
 
@@ -1070,9 +1086,9 @@ def benchmark(c):
         psycopg=psycopg.__version__,
         machine=platform.machine(),
         journals=query(c, "select count(*) from journal"),
-        measurements=records,
+        warm_seconds=warm, measurements=records,
     )
-    (root / "docs" / "risk-baseline.json").write_text(
+    (out / "result.json").write_text(
         json.dumps(output, indent=2) + "\n"
     )
     print(json.dumps(output))

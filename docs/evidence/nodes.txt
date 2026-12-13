@@ -1,0 +1,3 @@
+Two healthy nodes, independent logins, duplicate funding returned same receipt and one journal
+Pending filter, exclusive cursor, unknown cursor and queue scope checked
+Killed node returned 503, survivor and new login recovered hold, scope revocation returned two 401s, scan and oracle clean

@@ -19,3 +19,7 @@ See [accounting](accounting.md), [locking and retries](transactions.md), [securi
 ## Phase 5
 
 [Admission diagram, decision lifecycle and protocol sequence](phase5.md). post_simulation now binds each new funding or transfer to risk evidence. review_risk resolves a pending instruction in the database. The Python provider and classification labs remain separate from Spring.
+
+## Phase 6
+
+[Distributed lab and boundaries](phase6.md). Two application processes use one PostgreSQL writer. Local route affinity does not replicate sessions. Fencing, provider and projection tests run in disposable databases.

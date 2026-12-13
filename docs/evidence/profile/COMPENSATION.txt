@@ -1,0 +1,50 @@
+Hash Left Join  (cost=18.16..118.69 rows=1 width=116) (actual time=1.384..1.386 rows=0 loops=1)
+  Hash Cond: (r.recovery = c.id)
+  Filter: ((o.id IS NULL) OR (o.original IS NOT NULL) OR (c.original IS DISTINCT FROM o.id) OR (c.resolution IS DISTINCT FROM r.id) OR (c.checker IS DISTINCT FROM r.actor) OR (c.maker = c.checker) OR (c.state <> ALL ('{EXECUTED,CLOSED}'::text[])) OR (c.execution_key IS DISTINCT FROM r.client_key) OR (o.source IS DISTINCT FROM r.source) OR (o.destination IS DISTINCT FROM r.destination) OR (o.currency IS DISTINCT FROM r.currency) OR (o.amount IS DISTINCT FROM r.amount) OR (NOT (ANY ((c.id = (hashed SubPlan 2).col1) AND (c.checker = (hashed SubPlan 2).col2)))) OR ((SubPlan 3) <> 2))
+  Rows Removed by Filter: 105
+  Buffers: shared hit=1008
+  ->  Nested Loop Left Join  (cost=0.28..100.81 rows=1 width=184) (actual time=0.207..0.397 rows=105 loops=1)
+        Buffers: shared hit=368
+        ->  Seq Scan on journal r  (cost=0.00..84.50 rows=1 width=124) (actual time=0.192..0.215 rows=105 loops=1)
+              Filter: (category = 'REVERSAL'::text)
+              Rows Removed by Filter: 2411
+              Buffers: shared hit=53
+        ->  Index Scan using journal_id_currency_key on journal o  (cost=0.28..8.30 rows=1 width=76) (actual time=0.001..0.001 rows=1 loops=105)
+              Index Cond: (id = r.original)
+              Buffers: shared hit=315
+  ->  Hash  (cost=13.50..13.50 rows=350 width=128) (actual time=0.042..0.043 rows=106 loops=1)
+        Buckets: 1024  Batches: 1  Memory Usage: 23kB
+        Buffers: shared hit=3
+        ->  Seq Scan on recovery_case c  (cost=0.00..13.50 rows=350 width=128) (actual time=0.005..0.019 rows=106 loops=1)
+              Buffers: shared hit=3
+  SubPlan 2
+    ->  Seq Scan on case_event e  (cost=0.00..16.12 rows=2 width=32) (actual time=0.005..0.052 rows=106 loops=1)
+          Filter: (action = 'APPROVE'::text)
+          Rows Removed by Filter: 318
+          Buffers: shared hit=7
+  SubPlan 3
+    ->  Aggregate  (cost=22.58..22.59 rows=1 width=8) (actual time=0.007..0.007 rows=1 loops=105)
+          Buffers: shared hit=630
+          ->  Nested Loop  (cost=8.60..22.58 rows=1 width=0) (actual time=0.006..0.007 rows=2 loops=105)
+                Join Filter: ((p.account_id = q.account_id) AND ((- (q.signed_minor)::numeric) = (p.signed_minor)::numeric))
+                Rows Removed by Join Filter: 1
+                Buffers: shared hit=630
+                ->  Bitmap Heap Scan on posting p  (cost=4.30..11.24 rows=2 width=24) (actual time=0.002..0.002 rows=2 loops=105)
+                      Recheck Cond: (journal_id = r.id)
+                      Heap Blocks: exact=105
+                      Buffers: shared hit=315
+                      ->  Bitmap Index Scan on posting_journal_id_account_id_key  (cost=0.00..4.30 rows=2 width=0) (actual time=0.002..0.002 rows=2 loops=105)
+                            Index Cond: (journal_id = r.id)
+                            Buffers: shared hit=210
+                ->  Materialize  (cost=4.30..11.25 rows=2 width=24) (actual time=0.001..0.002 rows=2 loops=210)
+                      Buffers: shared hit=315
+                      ->  Bitmap Heap Scan on posting q  (cost=4.30..11.24 rows=2 width=24) (actual time=0.002..0.003 rows=2 loops=105)
+                            Recheck Cond: (journal_id = o.id)
+                            Heap Blocks: exact=105
+                            Buffers: shared hit=315
+                            ->  Bitmap Index Scan on posting_journal_id_account_id_key  (cost=0.00..4.30 rows=2 width=0) (actual time=0.002..0.002 rows=2 loops=105)
+                                  Index Cond: (journal_id = o.id)
+                                  Buffers: shared hit=210
+Settings: jit = 'off'
+Planning Time: 0.458 ms
+Execution Time: 1.490 ms

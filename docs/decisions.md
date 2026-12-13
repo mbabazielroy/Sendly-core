@@ -59,3 +59,7 @@ Use READ COMMITTED, ordered row locks and a fresh statement after waiting. Keep 
 - Retain scoped administrator capabilities and require two identities for policy and restoration. Revocation can strand work until reassignment or expiry.
 - Keep the signed delivery simulator on PostgreSQL and in isolated databases. Defer a broker until there is measured queue pressure. No provider financial effects until verified settlement accounting.
 - Use deterministic rules for authority. Keep statistical classification offline because the generated labels cannot establish external validity.
+
+## Phase 6
+
+Accept function-local JIT control based on paired plans. Reject additional covering index for now. Keep availability ledger-derived, route sessions locally in the test and fence acknowledgements with owner and attempt. Defer distributed stores until measured. See [trade-offs](phase6.md).

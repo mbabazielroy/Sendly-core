@@ -27,3 +27,7 @@ Read docs/recovery-design.md and docs/phase4.md before changing locks, policy or
 ## Risk, reservations and provider lab
 
 Read docs/phase5.md before changing financial admission. Preserve V1–V8. Never expose private posting helpers. Enforce scopes and current revisions in the database. Every new debit must consider available funds. Never commit consumption apart from its posting. Keep policy inputs versioned and reports reproducible. Run scripts/lab.py and scripts/provider_lab.py in disposable PostgreSQL. Keep provider and classifier experiments outside financial authority. Preserve the V6 baseline and label overhead by measurement boundary.
+
+## Phase 6
+
+Keep V8 and V9 benchmark ceilings reproducible. Use unique output directories. Never install scripts/projection.sql or experimental provider tables into the app. Run recovery6.py on an isolated cluster before changing scan, posting or claim semantics. Preserve denial checks and compare final database state. No identifiers or recordings with secrets in evidence.

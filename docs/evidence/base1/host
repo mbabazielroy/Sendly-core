@@ -1,0 +1,10 @@
+model name	: AMD EPYC 9V74 80-Core Processor
+200000 100000
+8589934592
+jit|on|
+jit_above_cost|100000|
+max_connections|100|
+shared_buffers|16384|8kB
+shared_preload_libraries||
+synchronous_commit|on|
+work_mem|4096|kB

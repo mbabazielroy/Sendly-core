@@ -50,3 +50,7 @@ Use distinct synthetic administrator accounts in separate browser profiles. Only
 The example grants RISK only. Use separate users for ISSUE, RECOVERY and CONTROL by substituting the appropriate scope during owner provisioning. Two distinct CONTROL principals are needed for a budget or relaxation, and two RECOVERY principals for reversals. To update an existing administrator use the same audited CTE, filtering on role ADMIN and changing only scopes for the selected synthetic ID. Reauthenticate after the revision changes. Never grant scope writes to sendly_app. A single ADMIN still has status, metrics, overview and manual scan privileges. No synthetic identity assurance prevents collusion.
 
 The application role cannot execute internal posting, compensation or unilateral control helpers. It still asserts actor data and reads operational projections. Protect it as service authority. Provider keys are random lab-only values held in process memory. No webhook route is permitted on the application. Keep provider and ML experiments isolated. See [incident response and package inventory](docs/phase5.md).
+
+## Phase 6
+
+Use UID 70 only for the pinned Alpine database image. Validate volume permissions before switching images. Do not restore root startup for convenience. Keep the lab router loopback-only. Treat JFR files and database dumps as sensitive. The normal request credential is trusted for actor identity. See [advisory evidence](docs/audit6.md).

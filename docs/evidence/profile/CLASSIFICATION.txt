@@ -1,0 +1,7 @@
+Seq Scan on ledger_account  (cost=0.00..19.10 rows=515 width=144) (actual time=0.007..0.007 rows=0 loops=1)
+  Filter: (((wallet_id IS NOT NULL) AND (classification <> 'LIABILITY'::text)) OR ((platform_code = 'SIM_RESERVE'::text) AND (classification <> 'ASSET'::text)))
+  Rows Removed by Filter: 8
+  Buffers: shared hit=1
+Settings: jit = 'off'
+Planning Time: 0.059 ms
+Execution Time: 0.014 ms

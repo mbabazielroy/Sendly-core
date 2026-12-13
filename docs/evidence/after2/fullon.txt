@@ -1,0 +1,313 @@
+Append  (cost=491.01..111221.00 rows=11333 width=113) (actual time=171.562..171.627 rows=0 loops=1)
+  Buffers: shared hit=9478
+  ->  Append  (cost=491.01..98004.42 rows=9950 width=114) (actual time=165.808..165.857 rows=0 loops=1)
+        Buffers: shared hit=9121
+        CTE lines
+          ->  HashAggregate  (cost=459.77..491.01 rows=2499 width=141) (actual time=150.518..151.159 rows=2516 loops=1)
+                Group Key: j_3.id
+                Batches: 1  Memory Usage: 1137kB
+                Buffers: shared hit=115
+                ->  Hash Left Join  (cost=130.93..272.35 rows=4998 width=192) (actual time=146.525..148.540 rows=5032 loops=1)
+                      Hash Cond: (p_2.account_id = a_5.id)
+                      Buffers: shared hit=115
+                      ->  Hash Right Join  (cost=109.23..237.41 rows=4998 width=128) (actual time=146.490..147.779 rows=5032 loops=1)
+                            Hash Cond: (p_2.journal_id = j_3.id)
+                            Buffers: shared hit=114
+                            ->  Seq Scan on posting p_2  (cost=0.00..114.20 rows=5320 width=60) (actual time=0.016..0.335 rows=5032 loops=1)
+                                  Buffers: shared hit=61
+                            ->  Hash  (cost=77.99..77.99 rows=2499 width=84) (actual time=146.436..146.438 rows=2516 loops=1)
+                                  Buckets: 4096  Batches: 1  Memory Usage: 290kB
+                                  Buffers: shared hit=53
+                                  ->  Seq Scan on journal j_3  (cost=0.00..77.99 rows=2499 width=84) (actual time=145.546..145.849 rows=2516 loops=1)
+                                        Buffers: shared hit=53
+                      ->  Hash  (cost=15.20..15.20 rows=520 width=96) (actual time=0.017..0.018 rows=8 loops=1)
+                            Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                            Buffers: shared hit=1
+                            ->  Seq Scan on ledger_account a_5  (cost=0.00..15.20 rows=520 width=96) (actual time=0.008..0.009 rows=8 loops=1)
+                                  Buffers: shared hit=1
+        ->  CTE Scan on lines  (cost=0.00..74.97 rows=2499 width=128) (actual time=152.242..152.242 rows=0 loops=1)
+              Filter: ((n <> 2) OR ((category <> 'REVERSAL'::text) AND ((debits <> 1) OR (credits <> 1))))
+              Rows Removed by Filter: 2516
+              Buffers: shared hit=115
+        ->  HashAggregate  (cost=154.10..194.00 rows=2647 width=100) (actual time=2.017..2.018 rows=0 loops=1)
+              Group Key: posting.journal_id, posting.currency
+              Filter: (sum(posting.signed_minor) <> '0'::numeric)
+              Batches: 1  Memory Usage: 625kB
+              Rows Removed by Filter: 2516
+              Buffers: shared hit=61
+              ->  Seq Scan on posting  (cost=0.00..114.20 rows=5320 width=28) (actual time=0.013..0.477 rows=5032 loops=1)
+                    Buffers: shared hit=61
+        ->  CTE Scan on lines lines_1  (cost=0.00..49.98 rows=1250 width=128) (actual time=0.133..0.133 rows=0 loops=1)
+              Filter: (NOT consistent)
+              Rows Removed by Filter: 2516
+        ->  Seq Scan on ledger_account  (cost=0.00..19.10 rows=515 width=128) (actual time=0.015..0.015 rows=0 loops=1)
+              Filter: (((wallet_id IS NOT NULL) AND (classification <> 'LIABILITY'::text)) OR ((platform_code = 'SIM_RESERVE'::text) AND (classification <> 'ASSET'::text)))
+              Rows Removed by Filter: 8
+              Buffers: shared hit=1
+        ->  Merge Left Join  (cost=0.60..55099.41 rows=340 width=128) (actual time=1.011..1.018 rows=0 loops=1)
+              Merge Cond: (w.id = a.wallet_id)
+              Buffers: shared hit=162
+              ->  Merge Left Join  (cost=0.45..55038.41 rows=340 width=48) (actual time=1.009..1.015 rows=0 loops=1)
+                    Merge Cond: (w.id = w_1.id)
+                    Filter: ((w_1.id IS NULL) OR (((- COALESCE((SubPlan 2), '0'::numeric))) < '0'::numeric) OR (((- COALESCE((SubPlan 2), '0'::numeric))) > '9223372036854775807'::numeric))
+                    Rows Removed by Filter: 4
+                    Buffers: shared hit=162
+                    ->  Index Only Scan using wallet_id_currency_code_key on wallet w  (cost=0.15..57.30 rows=610 width=48) (actual time=0.023..0.025 rows=4 loops=1)
+                          Heap Fetches: 4
+                          Buffers: shared hit=2
+                    ->  Materialize  (cost=0.30..54970.49 rows=520 width=48) (actual time=0.503..0.976 rows=4 loops=1)
+                          Buffers: shared hit=160
+                          ->  Merge Join  (cost=0.30..54969.18 rows=520 width=48) (actual time=0.501..0.972 rows=4 loops=1)
+                                Merge Cond: (w_1.id = a_1.wallet_id)
+                                Buffers: shared hit=160
+                                ->  Index Only Scan using wallet_id_currency_code_key on wallet w_1  (cost=0.15..57.30 rows=610 width=16) (actual time=0.011..0.014 rows=4 loops=1)
+                                      Heap Fetches: 4
+                                      Buffers: shared hit=2
+                                ->  Index Scan using ledger_account_wallet_id_key on ledger_account a_1  (cost=0.15..54903.86 rows=520 width=48) (actual time=0.481..0.946 rows=4 loops=1)
+                                      Buffers: shared hit=158
+                                      SubPlan 2
+                                        ->  Aggregate  (cost=105.46..105.47 rows=1 width=32) (actual time=0.230..0.231 rows=1 loops=4)
+                                              Buffers: shared hit=156
+                                              ->  Bitmap Heap Scan on posting p_3  (cost=31.16..103.24 rows=887 width=8) (actual time=0.048..0.147 rows=1256 loops=4)
+                                                    Recheck Cond: (account_id = a_1.id)
+                                                    Heap Blocks: exact=124
+                                                    Buffers: shared hit=156
+                                                    ->  Bitmap Index Scan on posting_account  (cost=0.00..30.93 rows=887 width=0) (actual time=0.042..0.042 rows=1256 loops=4)
+                                                          Index Cond: (account_id = a_1.id)
+                                                          Buffers: shared hit=32
+              ->  Index Scan using ledger_account_wallet_id_key on ledger_account a  (cost=0.15..55.95 rows=520 width=32) (never executed)
+        ->  Subquery Scan on totals  (cost=216.48..222.47 rows=199 width=128) (actual time=1.785..1.787 rows=0 loops=1)
+              Buffers: shared hit=62
+              ->  HashAggregate  (cost=216.48..220.48 rows=199 width=96) (actual time=1.784..1.785 rows=0 loops=1)
+                    Group Key: a_2.currency
+                    Filter: (sum(p.signed_minor) FILTER (WHERE (a_2.platform_code = 'SIM_RESERVE'::text)) IS DISTINCT FROM (- sum(p.signed_minor) FILTER (WHERE (a_2.classification = 'LIABILITY'::text))))
+                    Batches: 1  Memory Usage: 40kB
+                    Rows Removed by Filter: 2
+                    Buffers: shared hit=62
+                    ->  Hash Join  (cost=21.70..149.98 rows=5320 width=104) (actual time=0.106..1.183 rows=5032 loops=1)
+                          Hash Cond: (p.account_id = a_2.id)
+                          Buffers: shared hit=62
+                          ->  Seq Scan on posting p  (cost=0.00..114.20 rows=5320 width=24) (actual time=0.003..0.225 rows=5032 loops=1)
+                                Buffers: shared hit=61
+                          ->  Hash  (cost=15.20..15.20 rows=520 width=112) (actual time=0.074..0.075 rows=8 loops=1)
+                                Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                                Buffers: shared hit=1
+                                ->  Seq Scan on ledger_account a_2  (cost=0.00..15.20 rows=520 width=112) (actual time=0.062..0.063 rows=8 loops=1)
+                                      Buffers: shared hit=1
+        ->  Hash Left Join  (cost=18.16..118.43 rows=1 width=100) (actual time=2.043..2.053 rows=0 loops=1)
+              Hash Cond: (r.recovery = c.id)
+              Filter: ((o.id IS NULL) OR (o.original IS NOT NULL) OR (c.original IS DISTINCT FROM o.id) OR (c.resolution IS DISTINCT FROM r.id) OR (c.checker IS DISTINCT FROM r.actor) OR (c.maker = c.checker) OR (c.state <> ALL ('{EXECUTED,CLOSED}'::text[])) OR (c.execution_key IS DISTINCT FROM r.client_key) OR (o.source IS DISTINCT FROM r.source) OR (o.destination IS DISTINCT FROM r.destination) OR (o.currency IS DISTINCT FROM r.currency) OR (o.amount IS DISTINCT FROM r.amount) OR (NOT (ANY ((c.id = (hashed SubPlan 5).col1) AND (c.checker = (hashed SubPlan 5).col2)))) OR ((SubPlan 6) <> 2))
+              Rows Removed by Filter: 105
+              Buffers: shared hit=1008
+              ->  Nested Loop Left Join  (cost=0.28..100.55 rows=1 width=184) (actual time=0.502..0.692 rows=105 loops=1)
+                    Buffers: shared hit=368
+                    ->  Seq Scan on journal r  (cost=0.00..84.24 rows=1 width=124) (actual time=0.384..0.406 rows=105 loops=1)
+                          Filter: (category = 'REVERSAL'::text)
+                          Rows Removed by Filter: 2411
+                          Buffers: shared hit=53
+                    ->  Index Scan using journal_id_currency_key on journal o  (cost=0.28..8.30 rows=1 width=76) (actual time=0.001..0.001 rows=1 loops=105)
+                          Index Cond: (id = r.original)
+                          Buffers: shared hit=315
+              ->  Hash  (cost=13.50..13.50 rows=350 width=128) (actual time=0.057..0.058 rows=106 loops=1)
+                    Buckets: 1024  Batches: 1  Memory Usage: 23kB
+                    Buffers: shared hit=3
+                    ->  Seq Scan on recovery_case c  (cost=0.00..13.50 rows=350 width=128) (actual time=0.015..0.029 rows=106 loops=1)
+                          Buffers: shared hit=3
+              SubPlan 5
+                ->  Seq Scan on case_event e_2  (cost=0.00..16.12 rows=2 width=32) (actual time=0.261..0.290 rows=106 loops=1)
+                      Filter: (action = 'APPROVE'::text)
+                      Rows Removed by Filter: 318
+                      Buffers: shared hit=7
+              SubPlan 6
+                ->  Aggregate  (cost=22.58..22.59 rows=1 width=8) (actual time=0.006..0.006 rows=1 loops=105)
+                      Buffers: shared hit=630
+                      ->  Nested Loop  (cost=8.60..22.58 rows=1 width=0) (actual time=0.005..0.005 rows=2 loops=105)
+                            Join Filter: ((p_4.account_id = q.account_id) AND ((- (q.signed_minor)::numeric) = (p_4.signed_minor)::numeric))
+                            Rows Removed by Join Filter: 1
+                            Buffers: shared hit=630
+                            ->  Bitmap Heap Scan on posting p_4  (cost=4.30..11.24 rows=2 width=24) (actual time=0.002..0.002 rows=2 loops=105)
+                                  Recheck Cond: (journal_id = r.id)
+                                  Heap Blocks: exact=105
+                                  Buffers: shared hit=315
+                                  ->  Bitmap Index Scan on posting_journal_id_account_id_key  (cost=0.00..4.30 rows=2 width=0) (actual time=0.001..0.001 rows=2 loops=105)
+                                        Index Cond: (journal_id = r.id)
+                                        Buffers: shared hit=210
+                            ->  Materialize  (cost=4.30..11.25 rows=2 width=24) (actual time=0.001..0.001 rows=2 loops=210)
+                                  Buffers: shared hit=315
+                                  ->  Bitmap Heap Scan on posting q  (cost=4.30..11.24 rows=2 width=24) (actual time=0.002..0.002 rows=2 loops=105)
+                                        Recheck Cond: (journal_id = o.id)
+                                        Heap Blocks: exact=105
+                                        Buffers: shared hit=315
+                                        ->  Bitmap Index Scan on posting_journal_id_account_id_key  (cost=0.00..4.30 rows=2 width=0) (actual time=0.001..0.001 rows=2 loops=105)
+                                              Index Cond: (journal_id = o.id)
+                                              Buffers: shared hit=210
+        ->  GroupAggregate  (cost=0.28..8.31 rows=1 width=128) (actual time=0.063..0.064 rows=0 loops=1)
+              Group Key: journal.original
+              Filter: (count(*) > 1)
+              Rows Removed by Filter: 105
+              Buffers: shared hit=67
+              ->  Index Only Scan using journal_original_key on journal  (cost=0.28..8.30 rows=1 width=16) (actual time=0.024..0.038 rows=105 loops=1)
+                    Index Cond: (original IS NOT NULL)
+                    Heap Fetches: 105
+                    Buffers: shared hit=67
+        ->  Seq Scan on journal j  (cost=0.00..41614.49 rows=2493 width=100) (actual time=6.230..6.232 rows=0 loops=1)
+              Filter: (((SubPlan 7) <> 1) OR (NOT (ANY ((id = (hashed SubPlan 9).col1) AND (request_id = (hashed SubPlan 9).col2) AND (actor = (hashed SubPlan 9).col3) AND (category = (hashed SubPlan 9).col4)))))
+              Rows Removed by Filter: 2516
+              Buffers: shared hit=7637
+              SubPlan 7
+                ->  Aggregate  (cost=8.30..8.31 rows=1 width=8) (actual time=0.001..0.001 rows=1 loops=2516)
+                      Buffers: shared hit=7548
+                      ->  Index Scan using event_target on security_event e_3  (cost=0.28..8.30 rows=1 width=0) (actual time=0.001..0.001 rows=1 loops=2516)
+                            Index Cond: (target = j.id)
+                            Filter: (action = ANY ('{FUND,TRANSFER,REVERSAL}'::text[]))
+                            Buffers: shared hit=7548
+              SubPlan 9
+                ->  Seq Scan on security_event e_4  (cost=0.00..61.28 rows=2528 width=56) (actual time=0.126..0.448 rows=2516 loops=1)
+                      Buffers: shared hit=36
+        ->  Hash Left Join  (cost=59.16..62.50 rows=5 width=100) (actual time=0.261..0.270 rows=0 loops=1)
+              Hash Cond: (j_1.policy_version = p_1.version)
+              Filter: (((j_1.policy_version IS NOT NULL) AND (((sum(j_1.amount) OVER (?)) > (p_1.gross)::numeric) OR ((sum(j_1.amount) OVER (?)) > (p_1.daily)::numeric) OR ((sum(j_1.amount) OVER (?)) > (p_1.customer)::numeric) OR ((sum(j_1.amount) OVER (?)) > (p_1.issuer)::numeric) OR (p_1.currency IS DISTINCT FROM j_1.currency))) OR ((j_1.policy_version IS NULL) AND (j_1.posted_at >= (SubPlan 10))))
+              Rows Removed by Filter: 6
+              Buffers: shared hit=8
+              ->  WindowAgg  (cost=37.46..40.61 rows=15 width=320) (actual time=0.175..0.188 rows=6 loops=1)
+                    Buffers: shared hit=2
+                    ->  Incremental Sort  (cost=37.25..40.23 rows=15 width=176) (actual time=0.161..0.166 rows=6 loops=1)
+                          Sort Key: j_1.currency, j_1.posted_at, j_1.id
+                          Presorted Key: j_1.currency
+                          Full-sort Groups: 1  Sort Method: quicksort  Average Memory: 25kB  Peak Memory: 25kB
+                          Buffers: shared hit=2
+                          ->  WindowAgg  (cost=34.48..39.79 rows=15 width=176) (actual time=0.131..0.141 rows=6 loops=1)
+                                Buffers: shared hit=2
+                                ->  Incremental Sort  (cost=34.48..39.38 rows=15 width=144) (actual time=0.119..0.123 rows=6 loops=1)
+                                      Sort Key: j_1.currency, (((j_1.posted_at AT TIME ZONE 'UTC'::text))::date), j_1.posted_at, j_1.id
+                                      Presorted Key: j_1.currency
+                                      Full-sort Groups: 1  Sort Method: quicksort  Average Memory: 25kB  Peak Memory: 25kB
+                                      Buffers: shared hit=2
+                                      ->  WindowAgg  (cost=29.82..38.93 rows=15 width=144) (actual time=0.102..0.112 rows=6 loops=1)
+                                            Buffers: shared hit=2
+                                            ->  Incremental Sort  (cost=29.18..38.52 rows=15 width=112) (actual time=0.091..0.093 rows=6 loops=1)
+                                                  Sort Key: j_1.currency, j_1.destination, j_1.posted_at, j_1.id
+                                                  Presorted Key: j_1.currency
+                                                  Full-sort Groups: 1  Sort Method: quicksort  Average Memory: 25kB  Peak Memory: 25kB
+                                                  Buffers: shared hit=2
+                                                  ->  WindowAgg  (cost=20.06..38.07 rows=15 width=112) (actual time=0.073..0.083 rows=6 loops=1)
+                                                        Buffers: shared hit=2
+                                                        ->  Incremental Sort  (cost=18.78..37.66 rows=15 width=80) (actual time=0.053..0.055 rows=6 loops=1)
+                                                              Sort Key: j_1.currency, j_1.actor, j_1.posted_at, j_1.id
+                                                              Presorted Key: j_1.currency
+                                                              Full-sort Groups: 1  Sort Method: quicksort  Average Memory: 25kB  Peak Memory: 25kB
+                                                              Buffers: shared hit=2
+                                                              ->  Index Scan using gross_issuance on journal j_1  (cost=0.13..37.21 rows=15 width=80) (actual time=0.036..0.039 rows=6 loops=1)
+                                                                    Buffers: shared hit=2
+              ->  Hash  (cost=15.20..15.20 rows=520 width=72) (actual time=0.030..0.031 rows=4 loops=1)
+                    Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                    Buffers: shared hit=1
+                    ->  Seq Scan on issuance_policy p_1  (cost=0.00..15.20 rows=520 width=72) (actual time=0.012..0.013 rows=4 loops=1)
+                          Buffers: shared hit=1
+              SubPlan 10
+                ->  Aggregate  (cost=16.51..16.52 rows=1 width=8) (actual time=0.003..0.003 rows=1 loops=5)
+                      Buffers: shared hit=5
+                      ->  Seq Scan on issuance_policy  (cost=0.00..16.50 rows=3 width=8) (actual time=0.001..0.001 rows=1 loops=5)
+                            Filter: (currency = j_1.currency)
+                            Rows Removed by Filter: 3
+                            Buffers: shared hit=5
+  ->  Hash Join  (cost=67.88..12801.31 rows=173 width=128) (actual time=1.131..1.139 rows=0 loops=1)
+        Hash Cond: (w_2.id = a_4.wallet_id)
+        Join Filter: (((- COALESCE((SubPlan 11), '0'::numeric)) - (COALESCE(sum(i.amount), '0'::numeric))) < '0'::numeric)
+        Rows Removed by Join Filter: 4
+        Buffers: shared hit=163
+        ->  Nested Loop  (cost=46.18..12778.25 rows=520 width=112) (actual time=0.059..0.072 rows=4 loops=1)
+              Buffers: shared hit=6
+              ->  Hash Join  (cost=21.70..39.41 rows=520 width=80) (actual time=0.036..0.040 rows=4 loops=1)
+                    Hash Cond: (w_2.id = a_3.wallet_id)
+                    Buffers: shared hit=2
+                    ->  Seq Scan on wallet w_2  (cost=0.00..16.10 rows=610 width=16) (actual time=0.008..0.010 rows=4 loops=1)
+                          Buffers: shared hit=1
+                    ->  Hash  (cost=15.20..15.20 rows=520 width=64) (actual time=0.010..0.011 rows=4 loops=1)
+                          Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                          Buffers: shared hit=1
+                          ->  Seq Scan on ledger_account a_3  (cost=0.00..15.20 rows=520 width=64) (actual time=0.003..0.004 rows=8 loops=1)
+                                Buffers: shared hit=1
+              ->  Aggregate  (cost=24.48..24.49 rows=1 width=32) (actual time=0.006..0.006 rows=1 loops=4)
+                    Buffers: shared hit=4
+                    ->  Nested Loop Anti Join  (cost=4.31..24.47 rows=2 width=8) (actual time=0.005..0.005 rows=0 loops=4)
+                          Join Filter: (e.decision = i.id)
+                          Buffers: shared hit=4
+                          ->  Index Scan using hold_lookup on instruction i  (cost=0.13..9.91 rows=2 width=24) (actual time=0.003..0.003 rows=0 loops=4)
+                                Index Cond: ((source = w_2.id) AND (expires > statement_timestamp()))
+                                Buffers: shared hit=4
+                          ->  Materialize  (cost=4.18..14.37 rows=7 width=16) (never executed)
+                                ->  Bitmap Heap Scan on risk_event e  (cost=4.18..14.34 rows=7 width=16) (never executed)
+                                      Recheck Cond: (action = ANY ('{RELEASE,CONSUME,EXPIRE}'::text[]))
+                                      ->  Bitmap Index Scan on resolve_once  (cost=0.00..4.18 rows=7 width=0) (never executed)
+        ->  Hash  (cost=15.20..15.20 rows=520 width=32) (actual time=0.019..0.020 rows=4 loops=1)
+              Buckets: 1024  Batches: 1  Memory Usage: 9kB
+              Buffers: shared hit=1
+              ->  Seq Scan on ledger_account a_4  (cost=0.00..15.20 rows=520 width=32) (actual time=0.008..0.009 rows=8 loops=1)
+                    Buffers: shared hit=1
+        SubPlan 11
+          ->  Aggregate  (cost=105.46..105.47 rows=1 width=32) (actual time=0.253..0.254 rows=1 loops=4)
+                Buffers: shared hit=156
+                ->  Bitmap Heap Scan on posting p_5  (cost=31.16..103.24 rows=887 width=8) (actual time=0.074..0.184 rows=1256 loops=4)
+                      Recheck Cond: (account_id = a_4.id)
+                      Heap Blocks: exact=124
+                      Buffers: shared hit=156
+                      ->  Bitmap Index Scan on posting_account  (cost=0.00..30.93 rows=887 width=0) (actual time=0.069..0.069 rows=1256 loops=4)
+                            Index Cond: (account_id = a_4.id)
+                            Buffers: shared hit=32
+  ->  Hash Left Join  (cost=162.08..358.60 rows=1210 width=100) (actual time=4.620..4.626 rows=0 loops=1)
+        Hash Cond: ((i_1.actor = j_2.actor) AND (i_1.kind = j_2.category) AND (i_1.client_key = j_2.client_key))
+        Filter: ((j_2.id IS NOT NULL) <> (COALESCE(e_1.action, CASE WHEN (i_1.outcome = 'ALLOW'::text) THEN 'POSTED'::text WHEN (i_1.outcome = 'REJECT'::text) THEN 'REJECTED'::text WHEN (i_1.expires <= statement_timestamp()) THEN 'EXPIRED'::text WHEN (risk_event.actor IS NOT NULL) THEN 'ASSIGNED'::text ELSE 'PENDING'::text END) = ANY ('{POSTED,CONSUME}'::text[])))
+        Rows Removed by Filter: 2405
+        Buffers: shared hit=194
+        ->  Hash Left Join  (cost=40.36..217.79 rows=2420 width=106) (actual time=0.140..3.349 rows=2405 loops=1)
+              Hash Cond: (i_1.id = e_1.decision)
+              Buffers: shared hit=141
+              ->  Hash Left Join  (cost=25.94..194.22 rows=2420 width=90) (actual time=0.102..2.781 rows=2405 loops=1)
+                    Hash Cond: (i_1.id = risk_event.decision)
+                    Buffers: shared hit=139
+                    ->  Seq Scan on instruction i_1  (cost=0.00..159.20 rows=2420 width=74) (actual time=0.010..2.103 rows=2405 loops=1)
+                          Buffers: shared hit=135
+                    ->  Hash  (cost=25.92..25.92 rows=1 width=32) (actual time=0.072..0.075 rows=1 loops=1)
+                          Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                          Buffers: shared hit=4
+                          ->  Nested Loop  (cost=9.65..25.92 rows=1 width=32) (actual time=0.063..0.066 rows=1 loops=1)
+                                Buffers: shared hit=4
+                                ->  Unique  (cost=9.50..9.51 rows=2 width=48) (actual time=0.037..0.038 rows=1 loops=1)
+                                      Buffers: shared hit=2
+                                      ->  Sort  (cost=9.50..9.51 rows=2 width=48) (actual time=0.034..0.035 rows=1 loops=1)
+                                            Sort Key: risk_event.decision, risk_event.id DESC
+                                            Sort Method: quicksort  Memory: 25kB
+                                            Buffers: shared hit=2
+                                            ->  Bitmap Heap Scan on risk_event  (cost=4.15..9.49 rows=2 width=48) (actual time=0.018..0.019 rows=1 loops=1)
+                                                  Recheck Cond: (action = 'CLAIM'::text)
+                                                  Heap Blocks: exact=1
+                                                  Buffers: shared hit=2
+                                                  ->  Bitmap Index Scan on claim_revision  (cost=0.00..4.15 rows=2 width=0) (actual time=0.004..0.004 rows=1 loops=1)
+                                                        Buffers: shared hit=1
+                                ->  Index Scan using member_pkey on member m  (cost=0.15..8.19 rows=1 width=24) (actual time=0.019..0.020 rows=1 loops=1)
+                                      Index Cond: (id = risk_event.actor)
+                                      Filter: ((status = 'ACTIVE'::text) AND (role = 'ADMIN'::text) AND (risk_event.revision = revision) AND ('RISK'::text = ANY (scopes)))
+                                      Buffers: shared hit=2
+              ->  Hash  (cost=14.34..14.34 rows=7 width=48) (actual time=0.016..0.017 rows=1 loops=1)
+                    Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                    Buffers: shared hit=2
+                    ->  Bitmap Heap Scan on risk_event e_1  (cost=4.18..14.34 rows=7 width=48) (actual time=0.009..0.010 rows=1 loops=1)
+                          Recheck Cond: (action = ANY ('{RELEASE,CONSUME,EXPIRE}'::text[]))
+                          Heap Blocks: exact=1
+                          Buffers: shared hit=2
+                          ->  Bitmap Index Scan on resolve_once  (cost=0.00..4.18 rows=7 width=0) (actual time=0.003..0.003 rows=1 loops=1)
+                                Buffers: shared hit=1
+        ->  Hash  (cost=77.99..77.99 rows=2499 width=56) (actual time=0.721..0.722 rows=2516 loops=1)
+              Buckets: 4096  Batches: 1  Memory Usage: 251kB
+              Buffers: shared hit=53
+              ->  Seq Scan on journal j_2  (cost=0.00..77.99 rows=2499 width=56) (actual time=0.010..0.260 rows=2516 loops=1)
+                    Buffers: shared hit=53
+Planning:
+  Buffers: shared hit=17
+Planning Time: 4.885 ms
+JIT:
+  Functions: 295
+  Options: Inlining false, Optimization false, Expressions true, Deforming true
+  Timing: Generation 14.655 ms (Deform 6.946 ms), Inlining 0.000 ms, Optimization 6.546 ms, Emission 139.726 ms, Total 160.927 ms
+Execution Time: 209.554 ms

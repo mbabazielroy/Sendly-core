@@ -7,7 +7,7 @@
 | 3 verified locally | Exact money type, ledger, simulated issuance and atomic transfers | Every journal balances, failures roll back, no customer overdrafts |
 | 4 verified locally | Full reversals, gross budgets, safety modes, automated reconciliation and metrics | Review [evidence and limitations](phase4.md) |
 | 5 partial | Governance, holds and risk verified. Provider protocol lab only | [Acceptance and remaining work](phase5.md) |
-| 6 proposed | Profile reconciliation and hot-wallet contention, test fenced failover | Preserve accounting equivalence before connecting settlement |
-| 7 | Delivery automation to an isolated simulation environment | Scan images, validate migrations and rehearse rollback |
+| 6 partial | [Reconciliation, cursor recovery, worker fencing and performance evidence](phase6.md) | Preserve accounting equivalence before connecting settlement |
+| 7 | Private staging only with budget approval, PITR rehearsal and portfolio publication | Scan images, validate migrations and rehearse rollback |
 
 Transfers are confined to the isolated simulation. Keep the entire lab private. No stage includes real funds.

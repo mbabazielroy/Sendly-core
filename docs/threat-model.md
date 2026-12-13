@@ -29,3 +29,7 @@ Dual control limits unilateral reversal. Collusion, duplicate identities and com
 ## Phase 5
 
 Threats include repeated fresh keys, stale scopes, operator collusion, investigator loss, signed replay, sequence gaps, model leakage and resource saturation. Actor admission locking, retained keys, owner-managed scopes, gated consumption, authenticated test messages and offline-only inference limit impact. Shared credentials, broad administrative visibility, in-memory provider keys and unbounded history remain risks. See [review](phase4-audit.md) and [controls](phase5.md).
+
+## Phase 6
+
+A revoked investigator could strand work, a stale consumer could acknowledge a later attempt and another application node can lose session state. V9 checks current claim authority, the protocol lab fences every acknowledgement, and a lost session requires a new login. Cursor reads remain principal-bound. The service credential and unverified synthetic email remain material trust assumptions.

@@ -1,0 +1,31 @@
+Subquery Scan on lines  (cost=323.33..361.13 rows=1260 width=116) (actual time=6.324..6.327 rows=0 loops=1)
+  Buffers: shared hit=115
+  ->  HashAggregate  (cost=323.33..348.53 rows=1260 width=165) (actual time=6.323..6.325 rows=0 loops=1)
+        Group Key: j.id
+        Filter: (NOT bool_and(((p.currency = j.currency) AND (a.currency = j.currency))))
+        Batches: 1  Memory Usage: 369kB
+        Rows Removed by Filter: 2516
+        Buffers: shared hit=115
+        ->  Hash Left Join  (cost=131.40..272.93 rows=5040 width=56) (actual time=1.510..4.349 rows=5032 loops=1)
+              Hash Cond: (p.account_id = a.id)
+              Buffers: shared hit=115
+              ->  Hash Right Join  (cost=109.70..237.89 rows=5040 width=40) (actual time=1.490..3.099 rows=5032 loops=1)
+                    Hash Cond: (p.journal_id = j.id)
+                    Buffers: shared hit=114
+                    ->  Seq Scan on posting p  (cost=0.00..114.20 rows=5320 width=36) (actual time=0.009..0.753 rows=5032 loops=1)
+                          Buffers: shared hit=61
+                    ->  Hash  (cost=78.20..78.20 rows=2520 width=20) (actual time=1.465..1.466 rows=2516 loops=1)
+                          Buckets: 4096  Batches: 1  Memory Usage: 160kB
+                          Buffers: shared hit=53
+                          ->  Seq Scan on journal j  (cost=0.00..78.20 rows=2520 width=20) (actual time=0.010..1.136 rows=2516 loops=1)
+                                Buffers: shared hit=53
+              ->  Hash  (cost=15.20..15.20 rows=520 width=48) (actual time=0.009..0.009 rows=8 loops=1)
+                    Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                    Buffers: shared hit=1
+                    ->  Seq Scan on ledger_account a  (cost=0.00..15.20 rows=520 width=48) (actual time=0.005..0.005 rows=8 loops=1)
+                          Buffers: shared hit=1
+Settings: jit = 'off'
+Planning:
+  Buffers: shared hit=14
+Planning Time: 0.859 ms
+Execution Time: 6.479 ms

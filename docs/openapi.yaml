@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Sendly Core simulation API
-  version: 0.5.0
+  version: 0.6.0
   description: |
     Same-origin browser API. Use a cookie jar. Before each mutation obtain a token from GET /auth/csrf
     with the same session and send it as X-CSRF-TOKEN. Login replaces the session.
@@ -352,13 +352,18 @@ paths:
         default: {$ref: '#/components/responses/Error'}
   /instructions:
     get:
-      summary: Last 50 instructions of authenticated actor, including review deadlines
+      summary: Own instructions ordered by evaluation time then ID descending, up to 50
+      parameters:
+        - {name: pending, in: query, schema: {type: boolean, default: false}, description: Only PENDING or ASSIGNED}
+        - {name: before, in: query, schema: {type: string, format: uuid}, description: Exclusive own instruction ID. Unknown or foreign cursors return an empty page.}
       responses:
         '200': {description: Own instructions, content: {application/json: {schema: {type: array, items: {type: object}}}}}
         default: {$ref: '#/components/responses/Error'}
   /admin/operations/queue:
     get:
-      summary: ADMIN with RISK scope. Recent queue records
+      summary: ADMIN with RISK scope. Up to 100 alerts descending by evaluation time and ID. Latest 300 global events.
+      parameters:
+        - {name: before, in: query, schema: {type: string, format: uuid}, description: Exclusive alert ID. Unknown cursors return an empty page.}
       responses:
         '200':
           description: Queue

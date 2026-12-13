@@ -1,0 +1,51 @@
+Hash Join  (cost=46.33..50135.62 rows=173 width=200) (actual time=1.551..1.557 rows=0 loops=1)
+  Hash Cond: (w.id = a.wallet_id)
+  Join Filter: (((- COALESCE((SubPlan 3), '0'::numeric)) - (COALESCE(sum(i.amount), '0'::numeric))) < '0'::numeric)
+  Rows Removed by Join Filter: 4
+  Buffers: shared hit=163
+  ->  Nested Loop  (cost=24.63..15000.93 rows=610 width=136) (actual time=0.027..0.047 rows=4 loops=1)
+        Buffers: shared hit=6
+        ->  Index Scan using wallet_id_currency_code_key on wallet w  (cost=0.15..57.30 rows=610 width=104) (actual time=0.014..0.019 rows=4 loops=1)
+              Buffers: shared hit=2
+        ->  Aggregate  (cost=24.48..24.49 rows=1 width=32) (actual time=0.005..0.006 rows=1 loops=4)
+              Buffers: shared hit=4
+              ->  Nested Loop Anti Join  (cost=4.31..24.47 rows=2 width=8) (actual time=0.004..0.005 rows=0 loops=4)
+                    Join Filter: (e.decision = i.id)
+                    Buffers: shared hit=4
+                    ->  Index Scan using hold_lookup on instruction i  (cost=0.13..9.91 rows=2 width=24) (actual time=0.004..0.004 rows=0 loops=4)
+                          Index Cond: ((source = w.id) AND (expires > statement_timestamp()))
+                          Buffers: shared hit=4
+                    ->  Materialize  (cost=4.18..14.37 rows=7 width=16) (never executed)
+                          ->  Bitmap Heap Scan on risk_event e  (cost=4.18..14.34 rows=7 width=16) (never executed)
+                                Recheck Cond: (action = ANY ('{RELEASE,CONSUME,EXPIRE}'::text[]))
+                                ->  Bitmap Index Scan on resolve_once  (cost=0.00..4.18 rows=7 width=0) (never executed)
+  ->  Hash  (cost=15.20..15.20 rows=520 width=32) (actual time=0.019..0.019 rows=4 loops=1)
+        Buckets: 1024  Batches: 1  Memory Usage: 9kB
+        Buffers: shared hit=1
+        ->  Seq Scan on ledger_account a  (cost=0.00..15.20 rows=520 width=32) (actual time=0.010..0.012 rows=8 loops=1)
+              Buffers: shared hit=1
+  SubPlan 1
+    ->  Aggregate  (cost=101.46..101.47 rows=1 width=32) (never executed)
+          ->  Bitmap Heap Scan on posting p  (cost=27.16..99.24 rows=887 width=8) (never executed)
+                Recheck Cond: (account_id = a.id)
+                ->  Bitmap Index Scan on posting_account  (cost=0.00..26.93 rows=887 width=0) (never executed)
+                      Index Cond: (account_id = a.id)
+  SubPlan 2
+    ->  Aggregate  (cost=101.46..101.47 rows=1 width=32) (never executed)
+          ->  Bitmap Heap Scan on posting p_1  (cost=27.16..99.24 rows=887 width=8) (never executed)
+                Recheck Cond: (account_id = a.id)
+                ->  Bitmap Index Scan on posting_account  (cost=0.00..26.93 rows=887 width=0) (never executed)
+                      Index Cond: (account_id = a.id)
+  SubPlan 3
+    ->  Aggregate  (cost=101.46..101.47 rows=1 width=32) (actual time=0.368..0.368 rows=1 loops=4)
+          Buffers: shared hit=156
+          ->  Bitmap Heap Scan on posting p_2  (cost=27.16..99.24 rows=887 width=8) (actual time=0.070..0.291 rows=1256 loops=4)
+                Recheck Cond: (account_id = a.id)
+                Heap Blocks: exact=124
+                Buffers: shared hit=156
+                ->  Bitmap Index Scan on posting_account  (cost=0.00..26.93 rows=887 width=0) (actual time=0.065..0.065 rows=1256 loops=4)
+                      Index Cond: (account_id = a.id)
+                      Buffers: shared hit=32
+Settings: jit = 'off'
+Planning Time: 0.559 ms
+Execution Time: 1.832 ms

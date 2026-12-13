@@ -1,0 +1,50 @@
+Hash Left Join  (cost=63.56..67.51 rows=6 width=116) (actual time=0.248..0.251 rows=0 loops=1)
+  Hash Cond: (j.policy_version = p.version)
+  Filter: (((j.policy_version IS NOT NULL) AND (((sum(j.amount) OVER (?)) > (p.gross)::numeric) OR ((sum(j.amount) OVER (?)) > (p.daily)::numeric) OR ((sum(j.amount) OVER (?)) > (p.customer)::numeric) OR ((sum(j.amount) OVER (?)) > (p.issuer)::numeric) OR (p.currency IS DISTINCT FROM j.currency))) OR ((j.policy_version IS NULL) AND (j.posted_at >= (SubPlan 1))))
+  Rows Removed by Filter: 6
+  Buffers: shared hit=8
+  ->  WindowAgg  (cost=41.86..45.58 rows=18 width=320) (actual time=0.168..0.175 rows=6 loops=1)
+        Buffers: shared hit=2
+        ->  Incremental Sort  (cost=41.65..45.13 rows=18 width=176) (actual time=0.164..0.166 rows=6 loops=1)
+              Sort Key: j.currency, j.posted_at, j.id
+              Presorted Key: j.currency
+              Full-sort Groups: 1  Sort Method: quicksort  Average Memory: 25kB  Peak Memory: 25kB
+              Buffers: shared hit=2
+              ->  WindowAgg  (cost=38.44..44.58 rows=18 width=176) (actual time=0.120..0.125 rows=6 loops=1)
+                    Buffers: shared hit=2
+                    ->  Incremental Sort  (cost=38.44..44.08 rows=18 width=144) (actual time=0.117..0.118 rows=6 loops=1)
+                          Sort Key: j.currency, (((j.posted_at AT TIME ZONE 'UTC'::text))::date), j.posted_at, j.id
+                          Presorted Key: j.currency
+                          Full-sort Groups: 1  Sort Method: quicksort  Average Memory: 25kB  Peak Memory: 25kB
+                          Buffers: shared hit=2
+                          ->  WindowAgg  (cost=33.06..43.53 rows=18 width=144) (actual time=0.107..0.112 rows=6 loops=1)
+                                Buffers: shared hit=2
+                                ->  Incremental Sort  (cost=32.45..43.04 rows=18 width=112) (actual time=0.104..0.105 rows=6 loops=1)
+                                      Sort Key: j.currency, j.destination, j.posted_at, j.id
+                                      Presorted Key: j.currency
+                                      Full-sort Groups: 1  Sort Method: quicksort  Average Memory: 25kB  Peak Memory: 25kB
+                                      Buffers: shared hit=2
+                                      ->  WindowAgg  (cost=22.12..42.49 rows=18 width=112) (actual time=0.092..0.100 rows=6 loops=1)
+                                            Buffers: shared hit=2
+                                            ->  Incremental Sort  (cost=20.93..41.99 rows=18 width=80) (actual time=0.083..0.084 rows=6 loops=1)
+                                                  Sort Key: j.currency, j.actor, j.posted_at, j.id
+                                                  Presorted Key: j.currency
+                                                  Full-sort Groups: 1  Sort Method: quicksort  Average Memory: 25kB  Peak Memory: 25kB
+                                                  Buffers: shared hit=2
+                                                  ->  Index Scan using gross_issuance on journal j  (cost=0.13..41.44 rows=18 width=80) (actual time=0.067..0.070 rows=6 loops=1)
+                                                        Buffers: shared hit=2
+  ->  Hash  (cost=15.20..15.20 rows=520 width=72) (actual time=0.020..0.020 rows=4 loops=1)
+        Buckets: 1024  Batches: 1  Memory Usage: 9kB
+        Buffers: shared hit=1
+        ->  Seq Scan on issuance_policy p  (cost=0.00..15.20 rows=520 width=72) (actual time=0.011..0.012 rows=4 loops=1)
+              Buffers: shared hit=1
+  SubPlan 1
+    ->  Aggregate  (cost=16.51..16.52 rows=1 width=8) (actual time=0.007..0.007 rows=1 loops=5)
+          Buffers: shared hit=5
+          ->  Seq Scan on issuance_policy  (cost=0.00..16.50 rows=3 width=8) (actual time=0.001..0.001 rows=1 loops=5)
+                Filter: (currency = j.currency)
+                Rows Removed by Filter: 3
+                Buffers: shared hit=5
+Settings: jit = 'off'
+Planning Time: 0.701 ms
+Execution Time: 0.439 ms
