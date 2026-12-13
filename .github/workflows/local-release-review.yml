@@ -1,8 +1,7 @@
-name: Clean local candidate review
+name: Clean local portfolio release
 on:
   push:
-    branches: [review/local-release-checklist]
-    paths: [.github/workflows/local-release-review.yml]
+    branches: [release/local-1.0.0]
 permissions:
   contents: read
 jobs:
@@ -12,7 +11,6 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
-          ref: 6f47817d36d50b5a70bf5ee65e4dbb8d1296e26a
           persist-credentials: false
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
         with:
@@ -21,7 +19,7 @@ jobs:
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
         with:
           node-version: '24'
-      - name: Run the documented commands on the exact merged tree
+      - name: Run the documented commands on the exact proposed tree
         run: |
           test ! -e .demo.env
           test ! -e backend/target
@@ -44,7 +42,6 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
-          ref: 6f47817d36d50b5a70bf5ee65e4dbb8d1296e26a
           persist-credentials: false
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
         with:

@@ -1,10 +1,10 @@
-# Sendly Core
+# Sendly Core 1.0.0 · Local simulation portfolio
 
 **What happens if a transfer commits and the browser never gets the receipt?** Sendly Core is a local wallet simulator that lets you follow the request, retry it safely and inspect the accounting records. All funds and identities are synthetic.
 
 Java 21 · Spring Boot · Spring Security · PostgreSQL 17 · React · TypeScript · Docker Compose · GitHub Actions
 
-[Two-minute project overview](docs/portfolio7.md) · [Engineering report](docs/phase7.md) · [API](docs/openapi.yaml) · [Release review](docs/final-review.md)
+[Two-minute project overview](docs/case-study.md) · [Demo scripts](docs/portfolio7.md) · [Engineering report](docs/phase7.md) · [API](docs/openapi.yaml) · [Proposed release](docs/release-description.md)
 
 ![Synthetic wallet balances and activity](docs/verification7/wallets.png)
 

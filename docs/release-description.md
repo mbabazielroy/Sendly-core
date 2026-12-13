@@ -1,6 +1,6 @@
 # Sendly Core v1.0.0 — Local simulation portfolio
 
-**Proposed release text. Unpublished.** The reviewed build identifies itself as 1.0.0-rc.1. Confirm the final version and reverify any changed build before publication.
+**Proposed stable release for local simulation only.** Unpublished. The source advances the version from 1.0.0-rc.1 without changing financial behavior.
 
 Sendly Core demonstrates how a wallet system can handle concurrent requests, ambiguous network outcomes and financial corrections. It uses synthetic identities and balances throughout.
 
@@ -13,7 +13,7 @@ Sendly Core demonstrates how a wallet system can handle concurrent requests, amb
 
 ## Verification
 
-The reviewed build passed 37 Java tests, six frontend tests and four Chromium workflows. A separate [clean runner](https://github.com/mbabazielroy/Sendly-core/actions/runs/49123232359) built, started and stopped the local demonstration. See [performance and recovery evidence](https://github.com/mbabazielroy/Sendly-core/blob/6f47817/docs/phase7.md) for experimental boundaries and missed performance targets.
+The archived candidate passed 37 Java tests, six frontend tests and four Chromium workflows. A prior [clean runner](https://github.com/mbabazielroy/Sendly-core/actions/runs/49123232359) built, started and stopped the local demonstration. See [performance and recovery evidence](https://github.com/mbabazielroy/Sendly-core/blob/6f47817/docs/phase7.md) for experimental boundaries and missed performance targets.
 
 ## Before starting
 

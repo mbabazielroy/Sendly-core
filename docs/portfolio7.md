@@ -1,4 +1,4 @@
-# Portfolio copy and demonstration scripts
+# Sendly Core 1.0.0 · AI-assisted local simulation project
 
 ## Recruiter description
 
@@ -10,7 +10,7 @@ Sendly Core is an AI-assisted, simulation-only portfolio project about protectin
 
 ## GitHub description
 
-Simulation-only Java and PostgreSQL wallet ledger with exact money, idempotent transfers, dual-control recovery, risk holds and reproducible reliability experiments. AI-assisted portfolio.
+Local-only v1.0.0 Java and PostgreSQL wallet ledger with exact money, idempotent transfers, dual-control recovery, risk holds and reproducible reliability experiments. AI-assisted portfolio.
 
 ## LinkedIn draft for owner review
 
@@ -20,7 +20,7 @@ I’m sharing Sendly Core, an AI-assisted financial infrastructure simulator and
 
 Use these as project results. Add first-person coding claims only for work you personally implemented and can explain.
 
-- AI-assisted portfolio simulator using Spring Boot, PostgreSQL and React, with 37 Java test cases, six frontend tests and four Chromium workflows passing on the reviewed build.
+- AI-assisted portfolio simulator using Spring Boot, PostgreSQL and React, with 37 Java test cases, six frontend tests and four Chromium workflows passing on the archived candidate.
 - Reproducible local benchmark comparing full accounting diagnostics across 2,516 journals, with a follow-up 10,000-journal query-plan experiment.
 - Demonstrated one durable journal across duplicate requests to two JVMs and verified an isolated logical restore against 41 synthetic journals.
 
@@ -38,7 +38,7 @@ Use these as project results. Add first-person coding claims only for work you p
 - **3–6 minutes.** Read the V10 financial functions. Identify the policy epoch, deterministic locks, permanent key, reservation and deferred checks. Predict the result of two overlapping requests.
 - **6–9 minutes.** Walk scripts/release7.py. Show stale authority, independent control, competing versions and why a failed consumption leaves a hold intact.
 - **9–12 minutes.** Trace nodes6.py, the isolated provider lab and restore7.py. Compare a real killed process with an injected timeout. Explain the difference between durable effects and delivery.
-- **12–15 minutes.** Walk the before and after plans and the rejected index. Show the 16,050-request workload, scope boundaries, unsolved service compromise risk and the commercial research plan.
+- **12–15 minutes.** Walk the before and after plans and the rejected index. Show the 16,050-request workload, scope boundaries, unsolved service compromise risk and the limits of the local demonstration.
 
 Use screenshots or prior logs when live setup is unavailable. Identify them as recorded evidence. Do not screen-share secrets, shell environment variables or raw database dumps.
 

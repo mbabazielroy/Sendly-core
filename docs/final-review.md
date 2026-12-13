@@ -1,3 +1,5 @@
+> Historical review of 1.0.0-rc.1. Superseded for release decisions by the separate owner approval record.
+
 # Sendly Core local portfolio release review
 
 Review date 13 December 2026. The stable version is proposed. This document grants no authority to publish.

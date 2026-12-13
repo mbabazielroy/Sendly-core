@@ -2,7 +2,7 @@
 
 ## 1.0.0 · Proposed stable portfolio release (unpublished)
 
-Reviewed candidate 1.0.0-rc.1 at 8550f85. No product changes proposed beyond that candidate. See [draft announcement](docs/release-description.md).
+Reviewed candidate 1.0.0-rc.1 at 8550f85. Version 1.0.0 aligns Maven, the API contract, frontend and application image metadata. Financial logic and migrations are unchanged. See [draft announcement](docs/release-description.md).
 
 ### Candidate changes
 
